@@ -173,7 +173,13 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
     var author = String(s.author || '').replace(/^@/, '');
-    var readerHref = 'full-reader.html?story=' + encodeURIComponent(s.id);
+    // The chapter number shown on the card is the chapter the reader opens.
+    // Derive it from that exact badge ("Ch. 10") so the label and the deep
+    // link can never disagree. Fallback to the chapter count if unformatted.
+    var chMatch = String(s.chapter || '').match(/(\d+)/);
+    var openCh = chMatch ? parseInt(chMatch[1], 10) : (parseInt(s.chapters, 10) || 0);
+    var readerHref = 'full-reader.html?story=' + encodeURIComponent(s.id)
+      + (openCh > 0 ? '&ch=' + encodeURIComponent(openCh) : '');
     var profileHref = 'profile.html?u=' + encodeURIComponent(author);
     return '<div class="hero-slide" style="background-image:url(\'' + h(s.cover) + '\')" onclick="location.href=\'' + readerHref + '\'">' +
       '<div class="hero-scrim"></div>' +
