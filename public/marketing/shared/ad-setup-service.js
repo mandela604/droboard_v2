@@ -47,6 +47,8 @@
   var PAGE_SLOTS = D.PAGE_SLOTS || {
     feed: [{ id: 'feed:in-feed', label: 'In-feed' }],
     discover: [{ id: 'discover:strip', label: 'Strip' }],
+    fullReader: [{ id: 'fullReader:top', label: 'Top' }, { id: 'fullReader:center', label: 'Center (mid-chapter)' }, { id: 'fullReader:bottom', label: 'Bottom' }],
+    scrollReader: [{ id: 'scrollReader:top', label: 'Top' }, { id: 'scrollReader:center', label: 'Center (mid-chapter)' }, { id: 'scrollReader:bottom', label: 'Bottom' }],
   }; /* profile has page-level targeting only — no ad slot renders there */
   function pageSlots(pageId) { return PAGE_SLOTS[pageId] || []; }
   function pageLabel(pageId) {

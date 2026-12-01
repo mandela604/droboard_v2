@@ -251,17 +251,15 @@
     renderSpotPicker();
     renderSpotlightPerf();
     on('plFullOn', (p.fullReader || {}).enabled);
-    set('plFullWords', (p.fullReader || {}).wordsPerSlot || 300);
     const fslots = (p.fullReader || {}).slots || {};
     on('plFullTop', slotOn(fslots['fullReader:top']));
-    on('plFullInline', slotOn(fslots['fullReader:per-300-words']));
+    on('plFullInline', slotOn(fslots['fullReader:center']));
     on('plFullBottom', slotOn(fslots['fullReader:bottom']));
     on('plFullPaidAds', (p.fullReader || {}).paidUnlockAds === true);
     on('plScrollOn', (p.scrollReader || {}).enabled);
-    set('plScrollWords', (p.scrollReader || {}).wordsPerSlot || 300);
     const sslots = (p.scrollReader || {}).slots || {};
     on('plScrollTop', slotOn(sslots['scrollReader:top']));
-    on('plScrollInline', slotOn(sslots['scrollReader:per-300-words']));
+    on('plScrollInline', slotOn(sslots['scrollReader:center']));
     on('plScrollBottom', slotOn(sslots['scrollReader:bottom']));
     on('plScrollPaidAds', (p.scrollReader || {}).paidUnlockAds === true);
     const ls = document.getElementById('plLibSlider');
@@ -418,8 +416,8 @@
         match: get('plSlMatch') || 'any',
         segments: slSegs,
       },
-      fullReader: { enabled: chk('plFullOn'), wordsPerSlot: words('plFullWords'), paidUnlockAds: chk('plFullPaidAds'), slots: { 'fullReader:top': slotVal('fullReader:top', chk('plFullTop')), 'fullReader:per-300-words': slotVal('fullReader:per-300-words', chk('plFullInline')), 'fullReader:bottom': slotVal('fullReader:bottom', chk('plFullBottom')) } },
-      scrollReader: { enabled: chk('plScrollOn'), wordsPerSlot: words('plScrollWords'), paidUnlockAds: chk('plScrollPaidAds'), slots: { 'scrollReader:top': slotVal('scrollReader:top', chk('plScrollTop')), 'scrollReader:per-300-words': slotVal('scrollReader:per-300-words', chk('plScrollInline')), 'scrollReader:bottom': slotVal('scrollReader:bottom', chk('plScrollBottom')) } },
+      fullReader: { enabled: chk('plFullOn'), wordsPerSlot: words('plFullWords'), paidUnlockAds: chk('plFullPaidAds'), slots: { 'fullReader:top': slotVal('fullReader:top', chk('plFullTop')), 'fullReader:center': slotVal('fullReader:center', chk('plFullInline')), 'fullReader:bottom': slotVal('fullReader:bottom', chk('plFullBottom')) } },
+      scrollReader: { enabled: chk('plScrollOn'), wordsPerSlot: words('plScrollWords'), paidUnlockAds: chk('plScrollPaidAds'), slots: { 'scrollReader:top': slotVal('scrollReader:top', chk('plScrollTop')), 'scrollReader:center': slotVal('scrollReader:center', chk('plScrollInline')), 'scrollReader:bottom': slotVal('scrollReader:bottom', chk('plScrollBottom')) } },
       library: { promoSlider: !!document.getElementById('plLibSlider').checked },
       droboardPage: { interval: num(get('plDrbInt'), 4), enabled: !!document.getElementById('plDrbOn').checked },
       comments: { interval: num(get('plCommentsInt'), 5), enabled: !!document.getElementById('plCommentsOn').checked, slots: { 'comments:list-top': slotVal('comments:list-top', chk('plSlotListTop')), 'comments:every-nth': slotVal('comments:every-nth', chk('plSlotEveryNth')), 'comments:thread-top': slotVal('comments:thread-top', chk('plSlotThreadTop')) } },

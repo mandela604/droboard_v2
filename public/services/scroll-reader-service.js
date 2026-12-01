@@ -350,6 +350,18 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       html += renderChapterBlock(ch, locked);
     });
     col.innerHTML = html;
+    // Fill the center ad slots (marketing-controlled inventory, free chapters
+    // only — gates already applied when the hosts were injected above).
+    try {
+      col.querySelectorAll('[data-center-ad]').forEach(function (host) {
+        if (!window.DroboardAdSlot) return;
+        const chN = host.getAttribute('data-center-ad');
+        const mount = host.firstElementChild || host;
+        DroboardAdSlot.mount(mount, { slot: 'scrollReader:center', page: 'scrollReader', storyId: STORY_ID, max: 1 }).then(function (filled) {
+          host.style.display = filled ? '' : 'none';
+        });
+      });
+    } catch (e) {}
     // hydrate engagement mounts (polls + predictions + author note) for unlocked chapters
     if (window.ReaderEngagement) {
       col.querySelectorAll('[data-eng-mount]').forEach(function (mount) {
@@ -424,17 +436,14 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       "</section>";
     }
     let htmlParas = "";
-    let wordCount = 0;
-    let adIdx = 0;
-    const gap = readerWords();
-    ch.paras.forEach(p => {
-      htmlParas += "<p>" + esc(p) + "</p>";
-      wordCount += countWords(p);
-      if (wordCount >= gap) {
-        const adHtml = renderAdSlot(ch.n, adIdx++);
-        if (adHtml) htmlParas += adHtml;
-        wordCount = 0;
+    const mid = Math.floor(ch.paras.length / 2);
+    ch.paras.forEach((p, pi) => {
+      // One center ad slot at the midpoint (marketing slot scrollReader:center),
+      // same as fullReader. No per-N-words boxes.
+      if (pi === mid && !isPremiumUser() && ST.adsEnabled !== false && slotOn('scrollReader:center') && !chapterAdFree(ch.n)) {
+        htmlParas += '<div data-center-ad="' + ch.n + '"><div id="scrollCenterAd-' + ch.n + '"></div></div>';
       }
+      htmlParas += "<p>" + esc(p) + "</p>";
     });
     return '<section class="chapter-block" data-ch="' + ch.n + '" data-cid="' + (ch.liveId || '') + '" id="chapterSec-' + ch.n + '">' +
       '<div class="chapter-heading">Chapter ' + ch.n + " — " + esc(ch.title) + "</div>" +

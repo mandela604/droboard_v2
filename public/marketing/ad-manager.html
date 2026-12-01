@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
+<meta name="theme-color" content="#ff0050"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="/assets/icon-192.png"/>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Ad Manager — Droboard</title>
 <link rel="icon" type="image/png" href="../assets/droboard-icon.png"/>
@@ -222,18 +225,16 @@ body{font-family:'Inter',system-ui,sans-serif}
 <div class="pl-card">
 <div class="pl-name"><i class="fas fa-book-open" style="color:var(--blue)"></i> Full Reader</div>
         <label class="pl-check"><input type="checkbox" id="plFullOn" checked/> Ads on this page</label>
-        <label class="pl-lbl">Words between in-text ads</label><input class="pl-inp" id="plFullWords" type="number" min="50" max="5000" step="50" value="300"/>
         <label class="pl-check"><input type="checkbox" id="plFullTop" checked/> Top slot</label>
-        <label class="pl-check"><input type="checkbox" id="plFullInline" checked/> In-text slot (every N words)</label>
+        <label class="pl-check"><input type="checkbox" id="plFullInline" checked/> Center slot (mid-chapter)</label>
         <label class="pl-check"><input type="checkbox" id="plFullBottom" checked/> Bottom slot (after chapter)</label>
 <label class="pl-check"><input type="checkbox" id="plFullPaidAds"/> Show ads on coin-unlocked chapters</label>
       </div>
       <div class="pl-card">
         <div class="pl-name"><i class="fas fa-scroll" style="color:var(--amber)"></i> Scroll Reader</div>
         <label class="pl-check"><input type="checkbox" id="plScrollOn" checked/> Ads on this page</label>
-        <label class="pl-lbl">Words between in-text ads</label><input class="pl-inp" id="plScrollWords" type="number" min="50" max="5000" step="50" value="300"/>
 <label class="pl-check"><input type="checkbox" id="plScrollTop" checked/> Top slot</label>
-<label class="pl-check"><input type="checkbox" id="plScrollInline" checked/> In-text slot (every N words)</label>
+<label class="pl-check"><input type="checkbox" id="plScrollInline" checked/> Center slot (mid-chapter)</label>
 <label class="pl-check"><input type="checkbox" id="plScrollBottom" checked/> Bottom slot (end of page)</label>
 <label class="pl-check"><input type="checkbox" id="plScrollPaidAds"/> Show ads on coin-unlocked chapters</label>
       </div>
@@ -409,7 +410,7 @@ body{font-family:'Inter',system-ui,sans-serif}
 <script src="../services/spotlight-board-service.js"></script>
 <script src="../component/spotlight-ad.js?v=8"></script>
 <script src="../services/league-service.js"></script>
-<script src="shared/ad-manager.js?v=15"></script>
+<script src="shared/ad-manager.js?v=16"></script>
 <script>AdManagerPage.init();</script>
 </body>
 </html>

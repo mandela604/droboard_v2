@@ -619,44 +619,17 @@
     if (locked) {
       storyTextEl.innerHTML = paras.map(p => "<p>" + p + "</p>").join("");
     } else {
-      let htmlParas = "";
-      let wordCount = 0;
-      let adIdx = 0;
-      const gap = readerWords();
       const mid = Math.floor(paras.length / 2);
-      let centerInjected = false;
-      paras.forEach(p => {
-        htmlParas += "<p>" + p + "</p>";
-        wordCount += countWords(p);
-        if (wordCount >= gap) {
-          if (!isPremiumUser() && ADST.adsEnabled !== false && false && slotOn('fullReader:per-300-words') && !chapterAdFree(seasonIdx, chIdx)) {
-            let adHtml = "";
-            const pool = (window._fullReaderBanners && window._fullReaderBanners.length) ? window._fullReaderBanners : null;
-            if (pool && window.DroboardAdCard) {
-              const item = pool[(adIdx + (ch.n || 0)) % pool.length];
-              const ad = item && item.ad ? item.ad : item;
-              const type = item && item.type ? item.type : "";
-              if (ad) {
-                try { if (window.AdService) AdService.track(ad.id, "impression", { page: "full-reader", slot: "fullReader:per-300-words", storyId: storyIdNow() }); } catch (e) {}
-                let inner = "";
-                if (type === "embed" && DroboardAdCard.renderEmbed) inner = DroboardAdCard.renderEmbed(ad);
-                else if (type === "native") inner = DroboardAdCard.renderNative(ad);
-                else if (type === "storyPromo") inner = DroboardAdCard.renderStoryPromo(ad);
-                else if (type === "platform") inner = DroboardAdCard.renderPlatform(ad);
-                else inner = DroboardAdCard.renderBanner(ad);
-                if (inner) adHtml = '<div class="ad-slot" data-adid="' + ad.id + '"><div class="ad-slot-label">Sponsored</div>' + inner + '</div>';
-              }
-            } else {
-              // pool not ready or empty: render no box (never a fake placeholder)
-              adHtml = "";
-            }
-            if (adHtml) htmlParas += adHtml;
-          }
-          adIdx++;
-          wordCount = 0;
+      paras.forEach((p, pi) => {
+        // One center ad slot at the midpoint (marketing slot fullReader:center).
+        // No per-N-words boxes: editors control cadence in the marketing console.
+        if (pi === mid && !isPremiumUser() && ADST.adsEnabled !== false && slotOn('fullReader:center') && !chapterAdFree(seasonIdx, chIdx)) {
+          htmlParas += '<div id="chCenterAd"><div id="chCenterAdSlot"></div></div>';
         }
+        htmlParas += "<p>" + p + "</p>";
       });
       storyTextEl.innerHTML = htmlParas;
+      try { fillCenterSlot(); } catch (e) {}
     }
     storyTextEl.classList.toggle("locked-fade", locked);
 
