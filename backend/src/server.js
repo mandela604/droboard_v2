@@ -167,7 +167,11 @@ async function main() {
       // disk and revalidate in the background instead.
       setHeaders(res, filePath) {
         const ext = path.extname(filePath).toLowerCase();
-        if (ext === '.html') {
+        if (ext === '.webmanifest') {
+          // Chrome treats a JSON manifest served as octet-stream as invalid.
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'public, max-age=300');
+        } else if (ext === '.html') {
           // Pages are tiny and change often — always revalidate (cheap 304).
           res.setHeader('Cache-Control', 'no-cache');
         } else if (ext === '.js' || ext === '.css') {
