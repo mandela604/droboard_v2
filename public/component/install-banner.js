@@ -40,7 +40,7 @@
       + '<img class="install-icon" src="/assets/icon-192.png" alt="" style="width:34px;height:34px;flex-shrink:0;border-radius:9px;object-fit:cover"/>'
       + '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800">Install Droboard</div>'
       + '<div class="install-hint" style="font-size:11px;color:var(--muted,#888)">'
-      + (ios ? 'Tap Share, then Add to Home Screen' : 'Full-screen reading, right from your home screen')
+      + (ios ? 'Tap Share → Add to Home Screen' : 'Add Droboard to your Home Screen for full-screen reading')
       + '</div></div>'
       + '<button class="install-btn" style="border:none;border-radius:18px;background:#14142b;color:#fff;font-size:11px;font-weight:800;padding:8px 14px;font-family:inherit;cursor:pointer">'
       + (ios ? 'How' : 'Install') + '</button>'
