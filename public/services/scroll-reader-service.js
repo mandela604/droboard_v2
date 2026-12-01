@@ -139,7 +139,8 @@
     if (!pick) { el.style.display = "none"; return; }
     el.innerHTML = pick.html;
     el.style.display = "";
-    const sl = (el.id && el.id.indexOf("Top") > -1) ? "scrollReader:top" : "scrollReader:bottom";
+    const sl = (el.id && el.id.indexOf("Center") > -1) ? "scrollReader:center"
+      : (el.id && el.id.indexOf("Top") > -1) ? "scrollReader:top" : "scrollReader:bottom";
     trackAd(pick.ad.id, "impression", sl);
     try {
       DroboardAdCard.attach(el, {
@@ -156,8 +157,9 @@
     if (isPremiumUser() || ST.adsEnabled === false) return;
     DATA.chapters.forEach(ch => {
       if (ch.n > ST.unlockedThrough || chapterAdFree(ch.n)) return;
-      if (slotOn('scrollReader:top')) fillEdgeSlot(document.getElementById("chTopAd-" + ch.n), edgePick((ch.n - 1) * 2));
-      if (slotOn('scrollReader:bottom')) fillEdgeSlot(document.getElementById("chBottomAd-" + ch.n), edgePick((ch.n - 1) * 2 + 1));
+      if (slotOn('scrollReader:top')) fillEdgeSlot(document.getElementById("chTopAd-" + ch.n), edgePick((ch.n - 1) * 3));
+      if (slotOn('scrollReader:center')) fillEdgeSlot(document.getElementById("scrollCenterAd-" + ch.n), edgePick((ch.n - 1) * 3 + 1));
+      if (slotOn('scrollReader:bottom')) fillEdgeSlot(document.getElementById("chBottomAd-" + ch.n), edgePick((ch.n - 1) * 3 + 2));
     });
   }
 
@@ -350,18 +352,8 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       html += renderChapterBlock(ch, locked);
     });
     col.innerHTML = html;
-    // Fill the center ad slots (marketing-controlled inventory, free chapters
-    // only — gates already applied when the hosts were injected above).
-    try {
-      col.querySelectorAll('[data-center-ad]').forEach(function (host) {
-        if (!window.DroboardAdSlot) return;
-        const chN = host.getAttribute('data-center-ad');
-        const mount = host.firstElementChild || host;
-        DroboardAdSlot.mount(mount, { slot: 'scrollReader:center', page: 'scrollReader', storyId: STORY_ID, max: 1 }).then(function (filled) {
-          host.style.display = filled ? '' : 'none';
-        });
-      });
-    } catch (e) {}
+    // Top / center / bottom slots are filled by fillChapterEdges() (called by
+    // the boot path and after each "load more" batch).
     // hydrate engagement mounts (polls + predictions + author note) for unlocked chapters
     if (window.ReaderEngagement) {
       col.querySelectorAll('[data-eng-mount]').forEach(function (mount) {
@@ -441,7 +433,7 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       // One center ad slot at the midpoint (marketing slot scrollReader:center),
       // same as fullReader. No per-N-words boxes.
       if (pi === mid && !isPremiumUser() && ST.adsEnabled !== false && slotOn('scrollReader:center') && !chapterAdFree(ch.n)) {
-        htmlParas += '<div data-center-ad="' + ch.n + '"><div id="scrollCenterAd-' + ch.n + '"></div></div>';
+        htmlParas += '<div class="ch-edge-ad" id="scrollCenterAd-' + ch.n + '" style="display:none"></div>';
       }
       htmlParas += "<p>" + esc(p) + "</p>";
     });
