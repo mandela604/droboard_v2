@@ -173,11 +173,13 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     };
     var author = String(s.author || '').replace(/^@/, '');
-    // The chapter number shown on the card is the chapter the reader opens.
-    // Derive it from that exact badge ("Ch. 10") so the label and the deep
-    // link can never disagree. Fallback to the chapter count if unformatted.
-    var chMatch = String(s.chapter || '').match(/(\d+)/);
-    var openCh = chMatch ? parseInt(chMatch[1], 10) : (parseInt(s.chapters, 10) || 0);
+    // The chapter is supplied by the backend (featuredChapter = the book's
+    // latest live chapter). Fall back to the badge only for old cached rows.
+    var openCh = (s.featuredChapter && parseInt(s.featuredChapter.n, 10)) || 0;
+    if (!openCh) {
+      var chMatch = String(s.chapter || '').match(/(\d+)/);
+      openCh = chMatch ? parseInt(chMatch[1], 10) : (parseInt(s.chapters, 10) || 0);
+    }
     var readerHref = 'full-reader.html?story=' + encodeURIComponent(s.id)
       + (openCh > 0 ? '&ch=' + encodeURIComponent(openCh) : '');
     var profileHref = 'profile.html?u=' + encodeURIComponent(author);

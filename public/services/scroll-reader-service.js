@@ -20,6 +20,8 @@
   /* ══ PARAMS ══ */
   const params = new URLSearchParams(location.search);
   const STORY_ID = params.get('story') || '';
+  // Deep link to a specific chapter (from the homepage card / full reader).
+  const DEEP_CH = parseInt(params.get('ch'), 10) || 0;
 
   /* ══ FALLBACK ══ — removed, no demo fallback */
 
@@ -962,6 +964,15 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       '<div class="story-top-title">' + esc(DATA.title) + '</div>' +
       '<div class="story-top-author">by ' + esc(DATA.author.name) + '</div>';
     buildReaderColumn();
+    // Open the chapter named in ?ch= (no read-state guessing on deep links).
+    if (DEEP_CH > 0) {
+      var target = document.getElementById('chapterSec-' + DEEP_CH)
+        || document.querySelector('.chapter-block[data-ch="' + DEEP_CH + '"]');
+      if (target) {
+        try { target.scrollIntoView({ block: 'start', behavior: 'auto' }); }
+        catch (e) { var sb = document.getElementById('scrollBody'); if (sb) sb.scrollTop = target.offsetTop; }
+      }
+    }
     fillChapterEdges();
     buildChaptersPanel();
     wireComponents();

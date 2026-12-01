@@ -1185,7 +1185,9 @@
     else window.location.href = "discover.html";
   }
   function goScrollMode() {
-    window.location.href = "scroll-reader.html?story=" + currentStoryId;
+    var ch = (SEASONS_DATA[curSeasonIdx] && SEASONS_DATA[curSeasonIdx].chs[curChIdx] || {}).n || 1;
+    window.location.href = "scroll-reader.html?story=" + encodeURIComponent(storyIdNow())
+      + "&ch=" + encodeURIComponent(ch);
   }
   function wireStaticChrome() {
     const qa = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };

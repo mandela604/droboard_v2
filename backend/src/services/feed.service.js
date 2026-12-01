@@ -3,7 +3,7 @@
 // Shapes match what the frontend services already consume.
 const { Book, Chapter, Genre } = require('../models/content.model');
 const { User } = require('../models/user.model');
-const { LibraryItem, ReadingProgress, Comment, ShareEvent, Status } = require('../models/social.model');
+const { LibraryItem, ReadingProgress, Comment, ShareEvent, Status, Follow } = require('../models/social.model');
 const { AdInventory, AdPlacement } = require('../models/platform.model');
 const { FeaturedPlacement } = require('../models/editorial.model');
 const statusesSvc = require('./statuses.service');
@@ -37,8 +37,9 @@ async function excludedAuthors(viewerId) {
   }
 }
 
-function cardShape(b, author) {
+function cardShape(b, author, featuredChapter) {
   const handle = author ? '@' + (author.username || '') : '';
+  const ch = featuredChapter || null;
   return {
     id: b.id, title: b.title, author: handle, authorName: author ? author.fullName : '',
     authorAv: author ? author.avatar : '',
@@ -48,7 +49,10 @@ function cardShape(b, author) {
     genre: b.genre || '', cat: b.genre || '', cover: b.cover || '', img: b.cover || '',
     preview: (b.synopsis || '').slice(0, 140),
     reads: b.reads || 0, likes: b.likes || 0, rating: b.rating || 0,
-    chapter: 'Ch. ' + (b.chapterCount || 0), chapters: b.chapterCount || 0,
+    // The badge is the book's latest LIVE chapter, supplied by the backend so
+    // the label and the reader deep-link can never disagree.
+    chapter: 'Ch. ' + (ch ? ch.n : (b.chapterCount || 0)), chapters: b.chapterCount || 0,
+    featuredChapter: ch ? { id: ch.id, n: ch.n, title: ch.title || '' } : null,
     status: b.status || 'ongoing',
   };
 }
@@ -71,6 +75,52 @@ async function topBooks(sort, limit, viewerId, statuses, excluded) {
   const books = await Book.find(filter).sort({ ...sort, _id: -1 }).limit(limit || 10).lean();
   const am = await authorMap(books.map(b => b.authorId));
   return books.map(b => cardShape(b, am[b.authorId]));
+}
+
+/* Homepage hero cards. One card per book, featuring its LATEST LIVE chapter.
+   Freshness wins globally; a followed author only breaks a same-time tie.
+   Muted/blocked authors are excluded (own books always kept), and books with
+   no live chapter are dropped so every card has a real chapter to open. */
+async function heroBooks(viewerId, excluded) {
+  const filter = { status: { $in: ['ongoing', 'completed', 'published'] } };
+  const excludedSet = excluded || await excludedAuthors(viewerId);
+  if (excludedSet && excludedSet.size) {
+    filter.$or = [
+      { authorId: { $nin: [...excludedSet] } },
+      { authorId: viewerId },
+    ];
+  }
+  // No 5-card cap: return every book that has a live chapter (bounded).
+  const books = await Book.find(filter).limit(200).lean();
+  if (!books.length) return [];
+  const ids = books.map(b => b.id);
+  const chapters = await Chapter.find({ bookId: { $in: ids }, status: { $in: ['live', 'published'] } })
+    .sort({ createdAt: -1, n: -1 }).lean();
+  const latestByBook = {};
+  chapters.forEach(c => {
+    if (!latestByBook[c.bookId]) latestByBook[c.bookId] = c;
+  });
+  let followed = new Set();
+  if (viewerId) {
+    try {
+      const edges = await Follow.find({ followerId: String(viewerId) }).select('followingId').lean();
+      followed = new Set(edges.map(e => String(e.followingId)));
+    } catch (e) {}
+  }
+  const rows = books.filter(b => latestByBook[b.id]);
+  rows.sort((a, b) => {
+    const ca = latestByBook[a.id], cb = latestByBook[b.id];
+    const ta = new Date(ca.createdAt || 0).getTime(), tb = new Date(cb.createdAt || 0).getTime();
+    if (ta !== tb) return tb - ta; // freshest chapter first — always
+    const fa = followed.has(String(a.authorId)) ? 1 : 0;
+    const fb = followed.has(String(b.authorId)) ? 1 : 0;
+    if (fa !== fb) return fb - fa; // followed only breaks an exact time tie
+    const ra = Number(a.reads) || 0, rb = Number(b.reads) || 0;
+    if (ra !== rb) return rb - ra;
+    return String(b.id).localeCompare(String(a.id));
+  });
+  const am = await authorMap(rows.map(b => b.authorId));
+  return rows.map(b => cardShape(b, am[b.authorId], latestByBook[b.id]));
 }
 
 /* Top Writers ranking, one swappable function.
@@ -116,7 +166,7 @@ async function home(viewerId, scope) {
   // on the SAME promise, so this costs one parallel stage — not a new serial
   // step in front of the feed.
   const excludedP = excludedAuthors(viewerId);
-  const [excluded, top, rated, promos, postsPage, statuses] = await Promise.all([
+  const [excluded, top, rated, promos, postsPage, statuses, hero] = await Promise.all([
     excludedP,
     excludedP.then(ex => topBooks({ reads: -1 }, 8, viewerId, null, ex)),
     excludedP.then(ex => topBooks({ rating: -1 }, 5, viewerId, null, ex)),
@@ -127,6 +177,9 @@ async function home(viewerId, scope) {
     // authors first, then most-recent live status. Rings still come from
     // StatusStore client-side; this is only the first-paint fallback.
     statusesSvc.statusRoster({ userId: viewerId, scope: scope === 'authors' ? 'authors' : 'any', limit: 20 }),
+    // Homepage cards: every book with a live chapter, freshest chapter first.
+    // Only used when scope='authors'; the feed row keeps the old `top` list.
+    excludedP.then(ex => scope === 'authors' ? heroBooks(viewerId, ex) : Promise.resolve([])),
   ]);
   return {
     statuses,
@@ -134,7 +187,9 @@ async function home(viewerId, scope) {
     // too. Projected through posts.service: authorship + the viewer's own
     // liked/saved/voted flags, not bare authorId rows.
     posts: postsPage.items,
-    heroStories: top.slice(0, 5),
+    // `hero` is populated for scope='authors' (the homepage). Other scopes
+    // keep the reduced top-5 list so feed consumers do not change.
+    heroStories: scope === 'authors' && hero.length ? hero : top.slice(0, 5),
     promoSlides: promos.map(p => ({ title: p.title, author: '', cta: p.cta, img: p.image })),
     trending: top, topRated: rated,
     notifCount: 0,
