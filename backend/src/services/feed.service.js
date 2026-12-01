@@ -80,26 +80,46 @@ async function topBooks(sort, limit, viewerId, statuses, excluded) {
 /* Homepage hero cards. One card per book, featuring its LATEST LIVE chapter.
    Freshness wins globally; a followed author only breaks a same-time tie.
    Muted/blocked authors are excluded (own books always kept), and books with
-   no live chapter are dropped so every card has a real chapter to open. */
+   no live chapter are dropped so every card has a real chapter to open.
+   
+   OPTIMIZED: Single aggregation pipeline finds latest chapter per book in one
+   query instead of separate Book + Chapter queries. No n+1 problem. */
 async function heroBooks(viewerId, excluded) {
-  const filter = { status: { $in: ['ongoing', 'completed', 'published'] } };
   const excludedSet = excluded || await excludedAuthors(viewerId);
+  
+  // Build book filter
+  const bookFilter = { status: { $in: ['ongoing', 'completed', 'published'] } };
   if (excludedSet && excludedSet.size) {
-    filter.$or = [
+    bookFilter.$or = [
       { authorId: { $nin: [...excludedSet] } },
       { authorId: viewerId },
     ];
   }
-  // No 5-card cap: return every book that has a live chapter (bounded).
-  const books = await Book.find(filter).limit(200).lean();
-  if (!books.length) return [];
-  const ids = books.map(b => b.id);
-  const chapters = await Chapter.find({ bookId: { $in: ids }, status: { $in: ['live', 'published'] } })
-    .sort({ createdAt: -1, n: -1 }).lean();
-  const latestByBook = {};
-  chapters.forEach(c => {
-    if (!latestByBook[c.bookId]) latestByBook[c.bookId] = c;
-  });
+  
+  // Single aggregation: find books, get their latest live chapter, sort by freshness
+  const rows = await Book.aggregate([
+    { $match: bookFilter },
+    { $limit: 50 }, // Frontend shows ~6 cards anyway
+    {
+      $lookup: {
+        from: 'chapters',
+        let: { bookId: '$id' },
+        pipeline: [
+          { $match: { $expr: { $eq: ['$bookId', '$$bookId'] }, status: { $in: ['live', 'published'] } } },
+          { $sort: { createdAt: -1, n: -1 } },
+          { $limit: 1 }, // Only the latest chapter per book
+        ],
+        as: 'chapters',
+      },
+    },
+    { $unwind: { path: '$chapters', preserveNullAndEmptyArrays: false } }, // Drop books with no live chapter
+    { $sort: { 'chapters.createdAt': -1, reads: -1, _id: -1 } }, // Rank by freshest chapter
+    { $limit: 50 }, // Final limit after joining
+  ]);
+  
+  if (!rows.length) return [];
+  
+  // Load followed authors for tie-breaking
   let followed = new Set();
   if (viewerId) {
     try {
@@ -107,20 +127,26 @@ async function heroBooks(viewerId, excluded) {
       followed = new Set(edges.map(e => String(e.followingId)));
     } catch (e) {}
   }
-  const rows = books.filter(b => latestByBook[b.id]);
+  
+  // Sort with tie-breaking logic: freshness > followed > reads > id
   rows.sort((a, b) => {
-    const ca = latestByBook[a.id], cb = latestByBook[b.id];
-    const ta = new Date(ca.createdAt || 0).getTime(), tb = new Date(cb.createdAt || 0).getTime();
-    if (ta !== tb) return tb - ta; // freshest chapter first — always
+    const ta = new Date(a.chapters.createdAt || 0).getTime();
+    const tb = new Date(b.chapters.createdAt || 0).getTime();
+    if (ta !== tb) return tb - ta; // freshest chapter first
+    
     const fa = followed.has(String(a.authorId)) ? 1 : 0;
     const fb = followed.has(String(b.authorId)) ? 1 : 0;
-    if (fa !== fb) return fb - fa; // followed only breaks an exact time tie
+    if (fa !== fb) return fb - fa; // followed breaks tie
+    
     const ra = Number(a.reads) || 0, rb = Number(b.reads) || 0;
-    if (ra !== rb) return rb - ra;
+    if (ra !== rb) return rb - ra; // reads break further tie
+    
     return String(b.id).localeCompare(String(a.id));
   });
+  
+  // Map authors and build card shapes
   const am = await authorMap(rows.map(b => b.authorId));
-  return rows.map(b => cardShape(b, am[b.authorId], latestByBook[b.id]));
+  return rows.map(b => cardShape(b, am[b.authorId], b.chapters));
 }
 
 /* Top Writers ranking, one swappable function.
