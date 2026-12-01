@@ -73,7 +73,7 @@ async function share(req, res) {
 }
 
 async function eligible(req, res) {
-  return base.wrap(res, async () => cols.eligibleStories({ userId: req.user.id }));
+  return base.wrap(res, async () => cols.eligibleStories({ userId: req.user.id, isAdmin: (req.user.roles || []).includes('admin') }));
 }
 
 module.exports = { create, list, get, update, remove, stories, addStory, removeStory, follow, unfollow, share, eligible };

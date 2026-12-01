@@ -470,7 +470,7 @@ async function shareCollection({ userId, id, channel }) {
 }
 
 /* picker source: own books + saved + read progress, annotated with the rule */
-async function eligibleStories({ userId }) {
+async function eligibleStories({ userId, isAdmin }) {
   const flavors = await userFlavors(userId);
   const [mine, saved, prog] = await Promise.all([
     Book.find({ authorId: { $in: flavors } }).select('id title cover genre authorId chapterCount').limit(200).lean(),
@@ -506,7 +506,7 @@ async function eligibleStories({ userId }) {
     items.push({
       id: b.id, title: b.title, cover: b.cover || '', genre: b.genre || '',
       author: nameOf(String(b.authorId)), chaptersRead: chapters, required: need,
-      mine: isMine, eligible: rule.mode !== 'read' || isMine || chapters >= need,
+      mine: isMine, eligible: !!isAdmin || rule.mode !== 'read' || isMine || chapters >= need,
     });
   }
   items.sort((a, b2) => ((b2.eligible ? 1 : 0) - (a.eligible ? 1 : 0)) || (b2.chaptersRead - a.chaptersRead));
