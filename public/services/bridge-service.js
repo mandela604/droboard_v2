@@ -70,6 +70,9 @@
       const detail = (j && (j.error || j.message)) || '';
       throw new Error('Story not found (' + res.status + ')' + (detail ? ' — ' + detail : ''));
     }
+    // During a deploy/restart the server can answer 200 with an empty body.
+    // Treat that as a failure so init can retry instead of showing a dead page.
+    if (!j || !j.id) throw new Error('Empty story response');
     return j;
   }
 
