@@ -627,6 +627,7 @@
       storyTextEl.innerHTML = paras.map(p => "<p>" + p + "</p>").join("");
     } else {
       const mid = Math.floor(paras.length / 2);
+      let htmlParas = '';
       paras.forEach((p, pi) => {
         // One center ad slot at the midpoint (marketing slot fullReader:center).
         // No per-N-words boxes: editors control cadence in the marketing console.
@@ -636,7 +637,7 @@
         htmlParas += "<p>" + p + "</p>";
       });
       storyTextEl.innerHTML = htmlParas;
-      try { fillCenterSlot(); } catch (e) {}
+      try { fillCenterSlot(); } catch (e) {} 
     }
     storyTextEl.classList.toggle("locked-fade", locked);
 
