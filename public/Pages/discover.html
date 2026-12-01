@@ -181,6 +181,15 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
     <div class="hero-dots" id="heroDots"></div>
 
     <section class="section"><div class="sec-head"><h2 class="sec-title">Top Rated</h2><button class="view-all" data-browse-trigger data-browse-title="Top Rated" data-browse-section="top_rated">View All ›</button></div><div class="h-row" id="topRatedRow"></div></section>
+    <div class="install-banner" style="display:none;align-items:center;gap:11px;margin:10px 16px 4px;padding:12px 14px;border:1px solid rgba(255,0,80,.25);border-radius:12px;background:linear-gradient(90deg,rgba(255,0,80,.10),rgba(255,0,80,.03))">
+      <img class="install-icon" src="/assets/icon-192.png" alt="" style="width:34px;height:34px;flex-shrink:0;border-radius:9px;object-fit:cover"/>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12.5px;font-weight:800">Install Droboard</div>
+        <div class="install-hint" style="font-size:11px;color:var(--muted,#888)">Full-screen reading, right from your home screen</div>
+      </div>
+      <button class="install-btn" style="border:none;border-radius:18px;background:#14142b;color:#fff;font-size:11px;font-weight:800;padding:8px 14px;font-family:inherit;cursor:pointer">Install</button>
+      <button class="install-close" aria-label="Dismiss" style="border:none;background:none;color:var(--muted,#888);font-size:18px;line-height:1;cursor:pointer;padding:0 2px">×</button>
+    </div>
     <!-- MINI BANNER slot 1 of 3 ── right after Continue Reading (format pinned to minibanner) -->
     <div data-ad-slot="discover:banner-top" data-ad-format="minibanner" style="background:var(--card);padding:2px 16px 4px"></div>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Top Romance</h2><button class="view-all" data-browse-trigger data-browse-title="Top Romance" data-browse-section="top_romance" data-browse-filter="romance">View All ›</button></div><div class="h-row" id="romanceRow"></div></section>
@@ -190,14 +199,14 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
     <section class="section"><div class="sec-head"><h2 class="sec-title">Short Stories</h2><button class="view-all" data-browse-trigger data-browse-title="Short Stories" data-browse-section="short">View All ›</button></div><div class="h-row" id="shortRow"></div></section>
     <!-- MINI BANNER slot 2 of 3 ── after New Releases (format pinned to minibanner) -->
     <div data-ad-slot="discover:inline-banner" data-ad-format="minibanner" style="background:var(--card);padding:2px 16px 4px"></div>
-    <div id="installBanner" style="display:none;align-items:center;gap:11px;margin:10px 16px 4px;padding:12px 14px;border:1px solid rgba(255,0,80,.25);border-radius:12px;background:linear-gradient(90deg,rgba(255,0,80,.10),rgba(255,0,80,.03))">
-      <div style="width:34px;height:34px;flex-shrink:0;border-radius:9px;background:var(--accent,#ff0050);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px"><i class="fas fa-download"></i></div>
+    <div class="install-banner" style="display:none;align-items:center;gap:11px;margin:10px 16px 4px;padding:12px 14px;border:1px solid rgba(255,0,80,.25);border-radius:12px;background:linear-gradient(90deg,rgba(255,0,80,.10),rgba(255,0,80,.03))">
+      <img class="install-icon" src="/assets/icon-192.png" alt="" style="width:34px;height:34px;flex-shrink:0;border-radius:9px;object-fit:cover"/>
       <div style="flex:1;min-width:0">
         <div style="font-size:12.5px;font-weight:800">Install Droboard</div>
-        <div id="installHint" style="font-size:11px;color:var(--muted,#888)">Full-screen reading, right from your home screen</div>
+        <div class="install-hint" style="font-size:11px;color:var(--muted,#888)">Full-screen reading, right from your home screen</div>
       </div>
-      <button id="installBtn" style="border:none;border-radius:18px;background:var(--accent,#ff0050);color:#fff;font-size:11px;font-weight:800;padding:8px 14px;font-family:inherit;cursor:pointer">Install</button>
-      <button id="installClose" aria-label="Dismiss" style="border:none;background:none;color:var(--muted,#888);font-size:18px;line-height:1;cursor:pointer;padding:0 2px">×</button>
+      <button class="install-btn" style="border:none;border-radius:18px;background:#14142b;color:#fff;font-size:11px;font-weight:800;padding:8px 14px;font-family:inherit;cursor:pointer">Install</button>
+      <button class="install-close" aria-label="Dismiss" style="border:none;background:none;color:var(--muted,#888);font-size:18px;line-height:1;cursor:pointer;padding:0 2px">×</button>
     </div>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Editor's Picks</h2><button class="view-all" data-browse-trigger data-browse-title="Editor's Picks" data-browse-section="editors_picks">View All ›</button></div><div class="h-row" id="editorRow"></div></section>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Popular Genres</h2></div><div class="genre-grid" id="genreGrid"></div></section>
@@ -221,7 +230,7 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
 <script src="../services/acquisition-service.js"></script>
     <script src="../component/ad-card.js?v=12"></script>
     <script src="../component/ad-slot.js?v=3"></script>
-    <script src="../services/install-prompt.js?v=1"></script>
+    <script src="../services/install-prompt.js?v=2"></script>
     <script src="../shared/ui-helpers.js?v=2"></script>
     <script src="../component/taste-picker.js?v=3"></script>
     <script src="../services/spotlight-board-service.js"></script>
