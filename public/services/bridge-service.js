@@ -983,7 +983,9 @@
     }
     document.getElementById('tbTitle').textContent = 'Loading...';
     try {
-      const raw = await fetchStory(STORY_ID);
+      let raw;
+      try { raw = await fetchStory(STORY_ID); }
+      catch (e1) { raw = await fetchStory(STORY_ID); } // one retry for transient deploy/cold-start responses
       DATA = normalizeStory(raw);
       if (!DATA) throw new Error('Story data was empty');
       // Resume chapter comes from the story's `continueReading` (the chapter
