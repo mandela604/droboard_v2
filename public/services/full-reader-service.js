@@ -281,6 +281,7 @@
   async function bootLive() {
     const sid = urlStoryId();
     if (!sid) throw new Error('No story ID in URL (?story=)');
+    console.log('[full-reader] bootLive: loading story', sid);
     const [bRes, cRes] = await Promise.all([
       fetch('/api/books/' + encodeURIComponent(sid), { credentials: 'include' }),
       fetch('/api/books/' + encodeURIComponent(sid) + '/chapters', { credentials: 'include' }),
@@ -289,8 +290,11 @@
     if (!cRes.ok) throw new Error('Chapters failed (' + cRes.status + ')');
     const book = await bRes.json();
     const cj = await cRes.json();
+    console.log('[full-reader] Chapters response:', cj.length || cj.items?.length || 'unknown', 'items');
     const raw = Array.isArray(cj) ? cj : (cj.items || cj.chapters || []);
+    console.log('[full-reader] Raw chapters:', raw.length, 'total');
     const live = (raw || []).filter(c => ['live', 'published'].includes(String(c.status || '')));
+    console.log('[full-reader] Live chapters:', live.length, 'of', raw.length);
     if (!book || !book.id) throw new Error('Invalid story data');
     if (!live.length) throw new Error('No published chapters yet');
     let state = {};
@@ -349,7 +353,10 @@
         userRx: c.userRx || null,
       };
     });
-    live.forEach(c => { CHAPTER_CONTENT['s1c' + c.n] = htmlToParas(c.content).slice(0, 60); });
+    live.forEach(c => { 
+      console.log('[full-reader] Chapter:', c.n, 'has content:', !!c.content, 'length:', (c.content || '').length);
+      CHAPTER_CONTENT['s1c' + c.n] = htmlToParas(c.content).slice(0, 60); 
+    });
     SEASONS_DATA.length = 0;
     SEASONS_DATA.push({ label: 'Season 1', chs });
     FS.unlockedThrough = chs.filter(c => c.state !== 'locked').length || 1;
