@@ -283,21 +283,26 @@
       var data = await HomeData.getHomeData();
       console.log('[home-page] HomeData received:', data);
       
-      var mineReady = false;
-      try {
-        if (window.DroboardStatus) { 
-          console.log('[home-page] refreshing my statuses');
-          await window.DroboardStatus.refreshMine(); 
-          mineReady = true; 
-          console.log('[home-page] my statuses refreshed');
+      // User's own statuses now come from the same response
+      var myStatuses = data.myStatuses || [];
+      var allStatuses = data.statuses || [];
+      
+      // If backend didn't return myStatuses, fall back to old method
+      var mineReady = myStatuses.length > 0;
+      if (!mineReady && window.DroboardStatus) {
+        try {
+          console.log('[home-page] refreshing my statuses (fallback)');
+          await window.DroboardStatus.refreshMine();
+          mineReady = true;
+          console.log('[home-page] my statuses refreshed (fallback)');
+        } catch (e) {
+          console.log('[home-page] status refresh error:', e);
+          toast('Could not load your story ring — refresh to retry.');
         }
-      } catch (e) { 
-        console.log('[home-page] status refresh error:', e);
-        toast('Could not load your story ring — refresh to retry.'); 
       }
       
       // Update global state
-      window.__homeStatuses = mineReady ? mergeMyStatuses(data.statuses || []) : (data.statuses || []);
+      window.__homeStatuses = mineReady ? mergeMyStatuses(allStatuses) : allStatuses;
       window.__homeHero = data.heroStories || [];
       console.log('[home-page] global state updated');
       

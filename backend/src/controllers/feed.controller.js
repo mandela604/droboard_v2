@@ -8,10 +8,26 @@ async function home(req, res) {
     // Anything else — including no query — is the feed row: every role.
     const q = (req.valid && req.valid.query) || req.query || {};
     const d = await feed.home(req.user && req.user.id, q.scope);
+    
+    // Include notification count
     if (req.user) {
       const { Notification } = require('../models/social.model');
       d.notifCount = await Notification.countDocuments({ recipientId: req.user.id, unread: true });
+      
+      // Also include user's own statuses (avoid separate /api/statuses/me call)
+      try {
+        const statusesService = require('../services/statuses.service');
+        const myStatuses = await statusesService.getMyStatuses(req.user.id);
+        d.myStatuses = myStatuses || [];
+      } catch (e) {
+        console.log('[feed.home] could not load user statuses:', e.message);
+        d.myStatuses = [];
+      }
+    } else {
+      d.notifCount = 0;
+      d.myStatuses = [];
     }
+    
     return d;
   });
 }
