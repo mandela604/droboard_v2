@@ -232,26 +232,54 @@
     }, { passive: true });
   }
 
-  /* ── Public init — call-and-render only ── */
+  /* ── Public init — render skeleton immediately, load data async ── */
   async function init() {
     if (window.DroboardNav) DroboardNav.configure({ active: 'home', localTheme: 'dark' });
-    var data = await HomeData.getHomeData();
-    var mineReady = false;
-    try {
-      if (window.DroboardStatus) { await window.DroboardStatus.refreshMine(); mineReady = true; }
-    } catch (e) { toast('Could not load your story ring — refresh to retry.'); }
-    window.__homeStatuses = mineReady ? mergeMyStatuses(data.statuses || []) : (data.statuses || []);
-    window.__homeHero = data.heroStories || [];
-    renderStatusRow(window.__homeStatuses);
-    renderHero(window.__homeHero);
+    
+    // Render skeleton immediately (empty state)
+    renderSkeleton();
     bindHeroScroll();
-    // badge count from service if needed
-    var nc = data.notifCount;
-    var el = document.querySelector('.notif-count');
-    if (el && typeof nc === 'number') el.textContent = nc;
+    
+    // Load data in background — no await here
+    loadDataAsync();
   }
 
-  window.HomePageService = { init, renderStatusRow, renderHero, heroSlideHTML };
+  function renderSkeleton() {
+    // Show empty status row with loading indicator
+    document.getElementById('statusRow').innerHTML = '<div style="text-align:center;padding:20px;color:var(--tx-muted);font-size:12px"><i class="fas fa-spinner fa-spin"></i></div>';
+    
+    // Show empty hero with loading indicator
+    document.getElementById('heroSlides').innerHTML = '<div class="hero-slide" style="display:flex;align-items:center;justify-content:center;background:#0a0a0d"><i class="fas fa-spinner fa-spin" style="font-size:32px;color:var(--tx-muted)"></i></div>';
+    document.getElementById('swipeDots').innerHTML = '<div class="swipe-dot on"></div>';
+  }
+
+  async function loadDataAsync() {
+    try {
+      var data = await HomeData.getHomeData();
+      var mineReady = false;
+      try {
+        if (window.DroboardStatus) { await window.DroboardStatus.refreshMine(); mineReady = true; }
+      } catch (e) { toast('Could not load your story ring — refresh to retry.'); }
+      
+      // Update global state
+      window.__homeStatuses = mineReady ? mergeMyStatuses(data.statuses || []) : (data.statuses || []);
+      window.__homeHero = data.heroStories || [];
+      
+      // Re-render with real data
+      renderStatusRow(window.__homeStatuses);
+      renderHero(window.__homeHero);
+      
+      // Update notification badge
+      var nc = data.notifCount;
+      var el = document.querySelector('.notif-count');
+      if (el && typeof nc === 'number') el.textContent = nc;
+    } catch (err) {
+      console.error('[home-page] load failed:', err);
+      toast('Could not load feed. Pull down to retry.');
+    }
+  }
+
+  window.HomePageService = { init, renderStatusRow, renderHero, renderSkeleton, loadDataAsync, heroSlideHTML };
   // auto-init when DOM ready (Pages/index.html just includes this file)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
