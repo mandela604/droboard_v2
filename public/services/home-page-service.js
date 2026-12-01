@@ -234,45 +234,84 @@
 
   /* ── Public init — render skeleton immediately, load data async ── */
   async function init() {
+    console.log('[home-page] init starting');
     if (window.DroboardNav) DroboardNav.configure({ active: 'home', localTheme: 'dark' });
     
     // Render skeleton immediately (empty state)
+    console.log('[home-page] rendering skeleton');
     renderSkeleton();
+    console.log('[home-page] skeleton rendered');
+    
     bindHeroScroll();
+    console.log('[home-page] hero scroll bound');
     
     // Load data in background — no await here
+    console.log('[home-page] starting async data load');
     loadDataAsync();
   }
 
   function renderSkeleton() {
+    console.log('[home-page] renderSkeleton called');
     // Show empty status row with loading indicator
-    document.getElementById('statusRow').innerHTML = '<div style="text-align:center;padding:20px;color:var(--tx-muted);font-size:12px"><i class="fas fa-spinner fa-spin"></i></div>';
+    var statusRow = document.getElementById('statusRow');
+    console.log('[home-page] statusRow element:', statusRow ? 'found' : 'NOT FOUND');
+    if (statusRow) {
+      statusRow.innerHTML = '<div style="text-align:center;padding:20px;color:var(--tx-muted);font-size:12px"><i class="fas fa-spinner fa-spin"></i></div>';
+      console.log('[home-page] statusRow rendered');
+    }
     
     // Show empty hero with loading indicator
-    document.getElementById('heroSlides').innerHTML = '<div class="hero-slide" style="display:flex;align-items:center;justify-content:center;background:#0a0a0d"><i class="fas fa-spinner fa-spin" style="font-size:32px;color:var(--tx-muted)"></i></div>';
-    document.getElementById('swipeDots').innerHTML = '<div class="swipe-dot on"></div>';
+    var heroSlides = document.getElementById('heroSlides');
+    console.log('[home-page] heroSlides element:', heroSlides ? 'found' : 'NOT FOUND');
+    if (heroSlides) {
+      heroSlides.innerHTML = '<div class="hero-slide" style="display:flex;align-items:center;justify-content:center;background:#0a0a0d"><i class="fas fa-spinner fa-spin" style="font-size:32px;color:var(--tx-muted)"></i></div>';
+      console.log('[home-page] heroSlides rendered');
+    }
+    
+    var swipeDots = document.getElementById('swipeDots');
+    console.log('[home-page] swipeDots element:', swipeDots ? 'found' : 'NOT FOUND');
+    if (swipeDots) {
+      swipeDots.innerHTML = '<div class="swipe-dot on"></div>';
+      console.log('[home-page] swipeDots rendered');
+    }
   }
 
   async function loadDataAsync() {
+    console.log('[home-page] loadDataAsync started');
     try {
+      console.log('[home-page] calling HomeData.getHomeData');
       var data = await HomeData.getHomeData();
+      console.log('[home-page] HomeData received:', data);
+      
       var mineReady = false;
       try {
-        if (window.DroboardStatus) { await window.DroboardStatus.refreshMine(); mineReady = true; }
-      } catch (e) { toast('Could not load your story ring — refresh to retry.'); }
+        if (window.DroboardStatus) { 
+          console.log('[home-page] refreshing my statuses');
+          await window.DroboardStatus.refreshMine(); 
+          mineReady = true; 
+          console.log('[home-page] my statuses refreshed');
+        }
+      } catch (e) { 
+        console.log('[home-page] status refresh error:', e);
+        toast('Could not load your story ring — refresh to retry.'); 
+      }
       
       // Update global state
       window.__homeStatuses = mineReady ? mergeMyStatuses(data.statuses || []) : (data.statuses || []);
       window.__homeHero = data.heroStories || [];
+      console.log('[home-page] global state updated');
       
       // Re-render with real data
+      console.log('[home-page] re-rendering with real data');
       renderStatusRow(window.__homeStatuses);
       renderHero(window.__homeHero);
+      console.log('[home-page] UI updated with data');
       
       // Update notification badge
       var nc = data.notifCount;
       var el = document.querySelector('.notif-count');
       if (el && typeof nc === 'number') el.textContent = nc;
+      console.log('[home-page] load complete');
     } catch (err) {
       console.error('[home-page] load failed:', err);
       toast('Could not load feed. Pull down to retry.');
