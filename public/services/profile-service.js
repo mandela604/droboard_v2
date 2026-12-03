@@ -230,7 +230,10 @@
 
   /* ── Render header / actions / stats ── */
   function renderHeader(p) {
-    document.getElementById('heroBg').style.backgroundImage = `url('${p.cover}')`;
+    var heroEl = document.getElementById('heroBg');
+    heroEl.style.backgroundImage = `url('${p.cover}')`;
+    heroEl.style.cursor = p.cover ? 'pointer' : '';
+    heroEl.onclick = p.cover ? function () { openProfileMediaModal('cover', { p: p }); } : null;
     document.getElementById('avImg').src = p.avatar;
     document.getElementById('avImg').alt = p.name;
     document.getElementById('avRing').className = 'av-ring ' + (p.isWriter ? 'role-writer' : 'role-reader');
@@ -387,6 +390,58 @@
     return 'profile.html?u=' + encodeURIComponent(String((p && (p.handle || p.username)) || '').replace(/^@/, ''));
   }
 
+
+  /* One centered modal on the profile page. Cover photo → full-size image;
+     avatar with a live status → "View status" / "View profile" choices.
+     Deliberately page-local: posts/comments avatars keep their own behavior. */
+  function escModal(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function closeProfileMediaModal() {
+    var m = document.getElementById('profileMediaModal');
+    if (m) { try { if (m._keyHandler) document.removeEventListener('keydown', m._keyHandler); } catch (e) {} m.remove(); }
+  }
+  function openProfileMediaModal(kind, data) {
+    closeProfileMediaModal();
+    var p = (data && data.p) || PROFILE;
+    var m = document.createElement('div');
+    m.id = 'profileMediaModal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,6,18,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+    if (kind === 'cover') {
+      var cover = (p && p.cover) || '';
+      if (!cover) return;
+      m.innerHTML = '<div style="position:relative;max-width:min(94vw,980px);width:100%;display:flex;flex-direction:column;align-items:center">' +
+        '<button id="pmClose" aria-label="Close" style="position:absolute;top:-6px;right:-6px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:16px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+        '<img src="' + escModal(cover) + '" alt="Cover photo" style="max-width:100%;max-height:80vh;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);object-fit:contain"/>' +
+        '<div style="color:#fff;font-size:12px;font-weight:700;margin-top:10px;opacity:.85">Cover photo</div></div>';
+    } else {
+      var entry = data && data.entry;
+      var has = !!(entry && entry.statuses && entry.statuses.length);
+      var avatar = (p && p.avatar) || '';
+      var label = (p && p.name) || (p && p.handle) || '';
+      m.innerHTML = '<div style="background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:22px 20px;max-width:330px;width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);text-align:center">' +
+        '<img src="' + escModal(avatar) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent,#ff0050);margin-bottom:10px"/>' +
+        '<div style="font-size:14px;font-weight:800;color:var(--text,#fff);margin-bottom:4px">' + escModal(label) + '</div>' +
+        '<div style="font-size:11px;color:var(--text-muted,#9c98a8);margin-bottom:18px">What would you like to view?</div>' +
+        '<div style="display:flex;flex-direction:column;gap:9px">' +
+        (has ? '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' : '') +
+        '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile</button>' +
+        '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
+        '</div></div>';
+    }
+    document.body.appendChild(m);
+    m._keyHandler = function (e) { if (e.key === 'Escape') closeProfileMediaModal(); };
+    document.addEventListener('keydown', m._keyHandler);
+    m.addEventListener('click', function (e) { if (e.target === m) closeProfileMediaModal(); });
+    var cb = document.getElementById('pmClose'); if (cb) cb.onclick = closeProfileMediaModal;
+    var st = document.getElementById('pmStatus');
+    if (st) st.onclick = function () { closeProfileMediaModal(); openProfileStatusViewer(entry); };
+    var pr = document.getElementById('pmProfile');
+    if (pr) pr.onclick = function () {
+      closeProfileMediaModal();
+      var already = (typeof IS_OWNER !== 'undefined' && IS_OWNER) || (VIEW_HANDLE && p && (String(VIEW_HANDLE).replace(/^@/, '') === String(p.handle || p.username || '').replace(/^@/, '')));
+      if (!already) location.href = profileLink(p);
+    };
+  }
+
   function refreshStoryRing(p) {
     var ring = document.getElementById('avRing');
     var plus = document.getElementById('avPlus');
@@ -414,7 +469,7 @@
       if (has) {
         /* Live status → play it inside the same multi-writer row the feed uses,
            so tapping next moves to the next author's status. */
-        var open = function () { openProfileStatusViewer(entry); };
+        var open = function () { openProfileMediaModal('avatar', { p: p, entry: entry }); };
         img.onclick = open; ring.onclick = open;
       } else {
         /* No status → the avatar is just a link back to this profile. */
