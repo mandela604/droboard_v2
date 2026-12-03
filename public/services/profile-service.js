@@ -399,14 +399,14 @@
     var m = document.getElementById('profileMediaModal');
     if (m) { try { if (m._keyHandler) document.removeEventListener('keydown', m._keyHandler); } catch (e) {} m.remove(); }
   }
-    function openProfileMediaModal(kind, data) {
+      function openProfileMediaModal(kind, data) {
     closeProfileMediaModal();
     var p = (data && data.p) || PROFILE;
     var entry = (kind === 'avatar') ? data.entry : null;
     var hasStatus = !!(entry && entry.statuses && entry.statuses.length);
     var m = document.createElement('div');
     m.id = 'profileMediaModal';
-    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,6,18,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
     if (kind === 'cover') {
       var cover = (p && p.cover) || '';
       if (!cover) return;
@@ -421,7 +421,7 @@
       if (!hasStatus && !avatar) { closeProfileMediaModal(); return; }
       var m = document.createElement('div');
       m.id = 'profileMediaModal';
-      m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,6,18,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+      m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
       if (!hasStatus && avatar) {
         // No status, has avatar -> just show image full-screen
         var mdiv = document.createElement('div');
@@ -440,11 +440,8 @@
       }
       // Has status -> show avatar with action buttons
       var label = (p && p.name) || (p && p.handle) || '';
-      var mdiv = document.createElement('div');
-      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
-      mdiv.innerHTML =
-        '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
-        '<img src="' + escModal((p && p.avatar) || '') + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
+      var html = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+        '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
         '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
           '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
           '<div style="display:flex;flex-direction:column;gap:9px">' +
@@ -454,10 +451,8 @@
         '</div></div>';
       var mdiv = document.createElement('div');
       mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
-      mdiv.innerHTML = mdiv.innerHTML; // this is a placeholder, will be replaced
-      // Build the actual HTML
-      var html = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
-        '<img src="' + escModal((p && p.avatar) || '') + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
+      mdiv.innerHTML = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+        '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
         '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
           '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
           '<div style="display:flex;flex-direction:column;gap:9px">' +
