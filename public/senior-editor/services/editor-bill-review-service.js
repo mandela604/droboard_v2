@@ -12,19 +12,28 @@ var FIN_BASE = '/api/finance';
 var LIVE = false;
 var SUMMARY = null;
 var txns=[];
+// What the backend numbers ARE (from the summary). Editor earnings are booked
+// in naira, but the summary states its own unit — so we never assume and never
+// apply the USD FX rate to a naira figure.
+var DATA_CURRENCY = 'NGN';
 var currentPage=1,PER_PAGE=6,openRowId=null;
 var _bound=false;
 
 /* ── Helpers ── */
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function round2(n){return Math.round((Number(n)||0)*100)/100;}
-/* Pay is stored in dollars (the backend summary's `currency` says what the
-   numbers ARE, not how they should be shown). Displays restate that figure in
-   the currency Super Admin set; the withdrawal INPUT stays dollars, because
-   that is the unit the POST body is written in. */
+/* The summary states its own unit in `currency`. Naira figures go through
+   ngnToMoney() (no USD multiplication); only genuine USD data goes through
+   usdToMoney(). Treating a naira amount as USD multiplied it by the FX rate and
+   showed ₦11.25 as ₦14,625. The withdrawal INPUT stays in the backend unit. */
 function money(n){
-  if(window.DroboardCurrency && DroboardCurrency.usdToMoney) return DroboardCurrency.usdToMoney(Math.abs(Number(n)||0));
-  return '$' + Math.abs(Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  var v=Math.abs(Number(n)||0);
+  var usd=DATA_CURRENCY==='USD';
+  if(window.DroboardCurrency){
+    if(usd && DroboardCurrency.usdToMoney) return DroboardCurrency.usdToMoney(v);
+    if(!usd && DroboardCurrency.ngnToMoney) return DroboardCurrency.ngnToMoney(v);
+  }
+  return (usd?'$':'₦') + v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 function moneySigned(n){ var v=Number(n)||0; return (v<0?'-':'+') + money(v); }
 function authHeaders(extra){
@@ -73,6 +82,7 @@ function mapMethod(m){
 }
 
 function applySummary(s){
+  if(s&&s.currency) DATA_CURRENCY=String(s.currency).toUpperCase();
   document.getElementById('balanceAmount').textContent=money(s.available);
   document.getElementById('statEarned').textContent=money(s.earned);
   document.getElementById('statWithdrawn').textContent=money(s.withdrawn!=null?s.withdrawn:Math.max(0,s.earned-s.available-s.pendingPayout));
@@ -389,6 +399,11 @@ function init(){
   attachShell();
   bindWindowActions();
   bindEvents();
+  // The live FX rate arrives asynchronously (currency-service init). Re-render
+  // when it lands so figures never stick on the conservative 1300 fallback.
+  if(window.DroboardCurrency && DroboardCurrency.onChange){
+    DroboardCurrency.onChange(function(){ if(LIVE&&SUMMARY){ applySummary(SUMMARY); render(); } });
+  }
   // Do NOT display demo data - wait for live data to load
   // Show loading state
   document.getElementById('balanceAmount').textContent='...';
