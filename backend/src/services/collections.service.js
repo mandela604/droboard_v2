@@ -473,7 +473,9 @@ async function shareCollection({ userId, id, channel }) {
 async function eligibleStories({ userId, isAdmin }) {
   const flavors = await userFlavors(userId);
   const [mine, saved, prog] = await Promise.all([
-    Book.find({ authorId: { $in: flavors } }).select('id title cover genre authorId chapterCount').limit(200).lean(),
+    // An admin building a platform collection can pick from the whole catalog;
+    // a reader only sees their own books (plus saved/read stories below).
+    Book.find(isAdmin ? {} : { authorId: { $in: flavors } }).select('id title cover genre authorId chapterCount').limit(200).lean(),
     LibraryItem.find({ userId: { $in: flavors } }).select('storyId').limit(500).lean(),
     ReadingProgress.aggregate([
       { $match: {

@@ -1166,15 +1166,40 @@
   /* ── MANAGE COLLECTION STORIES — thin UI over ProfileData.updateCollection ── */
   let MC_COLL_ID = null;
   let MC_PICK = null;
+  let MC_EXTRA_IDS = [];
   function handleCollAction(col, action) {
     if (!col) return;
     if (action === 'open') { location.href = 'collection.html?id=' + encodeURIComponent(col.id); return; }
     if (action === 'delete') { confirmDeleteCollection(col); return; }
     openManageCollection(col);
   }
+  function showDeleteCollectionConfirm(col) {
+    return new Promise((resolve) => {
+      const old = document.getElementById('deleteCollectionConfirmModal');
+      if (old) old.remove();
+      const modal = document.createElement('div');
+      modal.id = 'deleteCollectionConfirmModal';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,6,25,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+      modal.innerHTML = `
+        <div style="background:var(--card,#fff);border:1px solid var(--border,#e8e5f0);border-radius:18px;padding:24px 22px;max-width:340px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center">
+          <div style="font-size:28px;margin-bottom:12px">🗑️</div>
+          <div style="font-size:15px;font-weight:800;color:var(--text,#17151b);margin-bottom:8px">Delete this collection?</div>
+          <div style="font-size:12.5px;color:var(--text-muted,#635f6e);margin-bottom:22px;line-height:1.5">"${String(col.name || '').replace(/"/g, '&quot;')}" will be removed. This cannot be undone.</div>
+          <div style="display:flex;gap:10px">
+            <button id="dccCancelBtn" style="flex:1;padding:11px;border-radius:11px;border:1px solid var(--border,#e8e5f0);background:var(--input-bg,#f7f5fc);color:var(--text,#17151b);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>
+            <button id="dccDeleteBtn" style="flex:1;padding:11px;border-radius:11px;border:none;background:var(--red,#e0384d);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit">Delete</button>
+          </div>
+        </div>`;
+      document.body.appendChild(modal);
+      const done = (v) => { modal.remove(); resolve(v); };
+      document.getElementById('dccCancelBtn').addEventListener('click', () => done(false));
+      document.getElementById('dccDeleteBtn').addEventListener('click', () => done(true));
+      modal.addEventListener('click', (e) => { if (e.target === modal) done(false); });
+    });
+  }
   async function confirmDeleteCollection(col) {
     if (!IS_OWNER) { toast('You can only delete your own collections.'); return; }
-    if (!confirm(`Delete "${col.name}"? This cannot be undone.`)) return;
+    if (!(await showDeleteCollectionConfirm(col))) return;
     let updated = null;
     try { updated = await ProfileData.deleteCollection(VIEW_HANDLE, col.id); }
     catch (e) { toast('❌ ' + (e.message || 'Could not delete')); return; }
@@ -1195,17 +1220,31 @@
     openManageCollectionLive(col);
   }
   async function openManageCollectionLive(col) {
-    try { await fetchLiveStories(); } catch (e) {}
-    MC_PICK = renderStoryPicker('mcStoryGrid', (col.stories || []).map(s => s.id));
-    document.getElementById('manageCollOv').classList.add('open');
-    document.body.style.overflow = 'hidden';
+    try {
+      await fetchLiveStories();
+      // Profile cards carry a COUNT in `stories` and the real ids in
+      // `storyIds`. Older shapes may still carry an array of objects.
+      const ids = Array.isArray(col.storyIds) ? col.storyIds
+        : Array.isArray(col.stories) ? col.stories.map(s => s && (s.id || s.storyId)).filter(Boolean)
+          : [];
+      const known = new Set(eligibleStories().map(s => String(s.id)));
+      MC_EXTRA_IDS = ids.map(String).filter(id => !known.has(id));
+      MC_PICK = renderStoryPicker('mcStoryGrid', ids);
+      document.getElementById('manageCollOv').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    } catch (e) {
+      toast('❌ Could not open the collection editor — ' + (e.message || 'try again'));
+    }
   }
-  function closeManageCollection() { document.getElementById('manageCollOv').classList.remove('open'); document.body.style.overflow = ''; MC_COLL_ID = null; }
+  function closeManageCollection() { document.getElementById('manageCollOv').classList.remove('open'); document.body.style.overflow = ''; MC_COLL_ID = null; MC_EXTRA_IDS = []; }
   async function submitManageCollection() {
     if (!MC_COLL_ID) return;
     const name = ((document.getElementById('mcName') || {}).value || '').trim();
     const priv = (document.querySelector('#mcPrivGrid .uw-genre.on') || {}).dataset?.priv;
-    const stories = MC_PICK ? MC_PICK.get() : [];
+    const picked = MC_PICK ? MC_PICK.get() : [];
+    // Keep ids the picker could not resolve — otherwise opening an old
+    // collection and saving would silently wipe stories from it.
+    const stories = [...new Set([...MC_EXTRA_IDS, ...picked.map(s => String(s.id))])];
     const patch = { stories };
     if (name) patch.name = name;
     if (priv) patch.privacy = priv;
@@ -1223,6 +1262,7 @@
     closeManageCollection();
     renderCollections(PROFILE);
     toast(`✅ Collection updated · ${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`);
+    MC_EXTRA_IDS = [];
   }
 
   /* ── Drawer (shared component/profile-menu.js) ── */

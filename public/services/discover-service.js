@@ -22,7 +22,7 @@
 
   const GENRES = [
     { icon: 'fa-heart', name: 'Romance', bg: '#ffe4ec', color: '#ff2d55', filter: 'romance' },
-    { icon: 'fa-paw', name: 'Werewolf', bg: '#f3e8ff', color: '#9333ea', filter: 'werewolf' },
+    { icon: 'fa-paw', name: 'Werewolf', bg: '#f3e8ff', color: '#9333ea', filter: 'alpha' },
     { icon: 'fa-gun', name: 'Mafia', bg: '#e8e8ed', color: '#555', filter: 'mafia' },
     { icon: 'fa-crown', name: 'Fantasy', bg: '#fef3c7', color: '#d97706', filter: 'fantasy' },
     { icon: 'fa-magnifying-glass', name: 'Mystery', bg: '#e0f2fe', color: '#0284c7', filter: 'mystery' },
@@ -31,7 +31,7 @@
     { icon: 'fa-th', name: 'More', bg: '#f4f4f5', color: '#71717a', filter: '' },
   ];
 
-  const GENRE_MAP = { Drama: 'drama', Romance: 'romance', Family: 'family', Revenge: 'revenge', Betrayal: 'betrayal', Campus: 'campus', Heartbreak: 'heartbreak', Horror: 'horror', Mafia: 'mafia', Werewolf: 'werewolf', Billionaire: 'billionaire', Mystery: 'mystery' };
+  const GENRE_MAP = { Drama: 'drama', Romance: 'romance', Family: 'family', Revenge: 'revenge', Betrayal: 'betrayal', Campus: 'campus', Heartbreak: 'heartbreak', Horror: 'horror', Mafia: 'mafia', Werewolf: 'alpha', Billionaire: 'billionaire', Mystery: 'mystery' };
   const MORE_LIMIT = 8;
   const THEME_KEY = 'droboardTheme';
   let AD_INTERVAL = 6, AD_CYCLE = ['book', 'book', 'book', 'book', 'platform'];
