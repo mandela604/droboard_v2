@@ -237,6 +237,11 @@
           const clone = card.cloneNode(true);
           clone.querySelector('.pcc-head')?.remove();
           clone.querySelector('.pcc-actions')?.remove();
+          // The feed clamps long text and injects a "See more" button whose
+          // click handler belongs to the temporary card (discarded here), so
+          // it would be a dead button in the discussion OP. Show full text.
+          clone.querySelectorAll('.pcc-readmore').forEach(b => b.remove());
+          clone.querySelectorAll('.clamp').forEach(el => el.classList.remove('clamp'));
           richBody = clone.innerHTML;
         }
         document.body.removeChild(tmp);
