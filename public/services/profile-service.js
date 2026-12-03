@@ -399,9 +399,11 @@
     var m = document.getElementById('profileMediaModal');
     if (m) { try { if (m._keyHandler) document.removeEventListener('keydown', m._keyHandler); } catch (e) {} m.remove(); }
   }
-  function openProfileMediaModal(kind, data) {
+    function openProfileMediaModal(kind, data) {
     closeProfileMediaModal();
     var p = (data && data.p) || PROFILE;
+    var entry = (kind === 'avatar') ? data.entry : null;
+    var hasStatus = !!(entry && entry.statuses && entry.statuses.length);
     var m = document.createElement('div');
     m.id = 'profileMediaModal';
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,6,18,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
@@ -410,39 +412,79 @@
       if (!cover) return;
       m.innerHTML = '<div style="position:relative;max-width:min(94vw,980px);width:100%;display:flex;flex-direction:column;align-items:center">' +
         '<button id="pmClose" aria-label="Close" style="position:absolute;top:-6px;right:-6px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:16px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
-        '<img src="' + escModal(cover) + '" alt="Cover photo" style="max-width:100%;max-height:80vh;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);object-fit:contain"/>' +
+        '<img src="' + escModal((p && p.cover) || '') + '" alt="Cover photo" style="max-width:100%;max-height:80vh;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);object-fit:contain"/>' +
         '<div style="color:#fff;font-size:12px;font-weight:700;margin-top:10px;opacity:.85">Cover photo</div></div>';
     } else {
-      var entry = data && data.entry;
-      var has = !!(entry && entry.statuses && entry.statuses.length);
+      var hasStatus = !!(entry && entry.statuses && entry.statuses.length);
       var avatar = (p && p.avatar) || '';
       var label = (p && p.name) || (p && p.handle) || '';
-      m.innerHTML = '<div style="background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:22px 20px;max-width:330px;width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);text-align:center">' +
-        '<img src="' + escModal(avatar) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--accent,#ff0050);margin-bottom:10px"/>' +
-        '<div style="font-size:14px;font-weight:800;color:var(--text,#fff);margin-bottom:4px">' + escModal(label) + '</div>' +
-        '<div style="font-size:11px;color:var(--text-muted,#9c98a8);margin-bottom:18px">What would you like to view?</div>' +
-        '<div style="display:flex;flex-direction:column;gap:9px">' +
-        (has ? '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' : '') +
-        '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile</button>' +
-        '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
+      if (!hasStatus && !avatar) { closeProfileMediaModal(); return; }
+      var m = document.createElement('div');
+      m.id = 'profileMediaModal';
+      m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(8,6,18,.74);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+      if (!hasStatus && avatar) {
+        // No status, has avatar -> just show image full-screen
+        var mdiv = document.createElement('div');
+        mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+        mdiv.innerHTML =
+          '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+          '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
+          '<div style="padding:10px;text-align:center;color:#fff;font-size:11px;opacity:.7">Tap anywhere to close</div>';
+        m.appendChild(mdiv);
+        document.body.appendChild(m);
+        m._keyHandler = function (e) { if (e.key === 'Escape') closeProfileMediaModal(); };
+        document.addEventListener('keydown', m._keyHandler);
+        m.addEventListener('click', function (e) { if (e.target === m) closeProfileMediaModal(); });
+        var cb = mdiv.querySelector('#pmClose'); if (cb) cb.onclick = closeProfileMediaModal;
+        return;
+      }
+      // Has status -> show avatar with action buttons
+      var label = (p && p.name) || (p && p.handle) || '';
+      var mdiv = document.createElement('div');
+      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+      mdiv.innerHTML =
+        '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+        '<img src="' + escModal((p && p.avatar) || '') + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
+        '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
+          '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
+          '<div style="display:flex;flex-direction:column;gap:9px">' +
+          '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' +
+          '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile (full image)</button>' +
+          '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
         '</div></div>';
+      var mdiv = document.createElement('div');
+      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+      mdiv.innerHTML = mdiv.innerHTML; // this is a placeholder, will be replaced
+      // Build the actual HTML
+      var html = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
+        '<img src="' + escModal((p && p.avatar) || '') + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
+        '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
+          '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
+          '<div style="display:flex;flex-direction:column;gap:9px">' +
+          '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' +
+          '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile (full image)</button>' +
+          '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
+        '</div></div>';
+      var mdiv = document.createElement('div');
+      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+      mdiv.innerHTML = html;
+      m.appendChild(mdiv);
+      document.body.appendChild(m);
+      m._keyHandler = function (e) { if (e.key === 'Escape') closeProfileMediaModal(); };
+      document.addEventListener('keydown', m._keyHandler);
+      m.addEventListener('click', function (e) { if (e.target === m) closeProfileMediaModal(); });
+      var cb = mdiv.querySelector('#pmClose'); if (cb) cb.onclick = closeProfileMediaModal;
+      var st = mdiv.querySelector('#pmStatus');
+      if (st) st.onclick = function () { closeProfileMediaModal(); openProfileStatusViewer(entry); };
+      var pr = mdiv.querySelector('#pmProfile');
+      if (pr) pr.onclick = function () {
+        closeProfileMediaModal();
+        var already = (typeof IS_OWNER !== 'undefined' && IS_OWNER) || (VIEW_HANDLE && p && (String(VIEW_HANDLE).replace(/^@/, '') === String(p.handle || p.username || '').replace(/^@/, '')));
+        if (!already) location.href = profileLink(p);
+      };
     }
-    document.body.appendChild(m);
-    m._keyHandler = function (e) { if (e.key === 'Escape') closeProfileMediaModal(); };
-    document.addEventListener('keydown', m._keyHandler);
-    m.addEventListener('click', function (e) { if (e.target === m) closeProfileMediaModal(); });
-    var cb = document.getElementById('pmClose'); if (cb) cb.onclick = closeProfileMediaModal;
-    var st = document.getElementById('pmStatus');
-    if (st) st.onclick = function () { closeProfileMediaModal(); openProfileStatusViewer(entry); };
-    var pr = document.getElementById('pmProfile');
-    if (pr) pr.onclick = function () {
-      closeProfileMediaModal();
-      var already = (typeof IS_OWNER !== 'undefined' && IS_OWNER) || (VIEW_HANDLE && p && (String(VIEW_HANDLE).replace(/^@/, '') === String(p.handle || p.username || '').replace(/^@/, '')));
-      if (!already) location.href = profileLink(p);
-    };
   }
-
-  function refreshStoryRing(p) {
+function refreshStoryRing(p) {
     var ring = document.getElementById('avRing');
     var plus = document.getElementById('avPlus');
     var img = document.getElementById('avImg');
