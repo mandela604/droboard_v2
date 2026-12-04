@@ -368,23 +368,20 @@
   }
   function openProfileStatusViewer(entry) {
     if (!entry) return;
-    var open = function (list) {
-      var target = null;
-      for (var i = 0; i < list.length; i++) {
-        if (String(list[i].id) === String(entry.id)) { target = list[i]; break; }
-      }
-      if (!target) { list = [entry].concat(list); target = entry; }
-      if (window.openStatusViewer) { window.openStatusViewer(list, target.id); return; }
-      if (window.ensureStatusViewer) {
-        window.ensureStatusViewer().then(function (ok) {
-          if (ok) window.openStatusViewer(list, target.id);
-          else toast('Story viewer missing');
-        });
-        return;
-      }
-      toast('Story viewer missing');
+    // Open with the status we ALREADY have, on the same tick as the tap.
+    // Fetching the whole /statuses/home group first caused a visible delay.
+    var openNow = function () {
+      if (window.openStatusViewer) { window.openStatusViewer([entry], entry.id); return true; }
+      return false;
     };
-    loadViewerGroup().then(open).catch(function () { open([entry]); });
+    if (openNow()) return;
+    if (window.ensureStatusViewer) {
+      window.ensureStatusViewer().then(function (ok) {
+        if (ok) openNow(); else toast('Story viewer missing');
+      });
+      return;
+    }
+    toast('Story viewer missing');
   }
   function profileLink(p) {
     return 'profile.html?u=' + encodeURIComponent(String((p && (p.handle || p.username)) || '').replace(/^@/, ''));
@@ -407,6 +404,9 @@
     var m = document.createElement('div');
     m.id = 'profileMediaModal';
     m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px';
+    // This modal is deliberately dark in BOTH site themes. In light theme the
+    // var(--text) token is dark, which made white-on-dark buttons unreadable.
+    m.style.colorScheme = 'dark';
     if (kind === 'cover') {
       var cover = (p && p.cover) || '';
       if (!cover) return;
@@ -425,7 +425,7 @@
       if (!hasStatus && avatar) {
         // No status, has avatar -> just show image full-screen
         var mdiv = document.createElement('div');
-        mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+        mdiv.style.cssText = 'background:#17151b;border:1px solid #2b2836;border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
         mdiv.innerHTML =
           '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
           '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
@@ -439,29 +439,17 @@
         return;
       }
       // Has status -> show avatar with action buttons
-      var label = (p && p.name) || (p && p.handle) || '';
       var html = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
         '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
         '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
-          '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
+          '<div style="font-size:12px;font-weight:700;color:#9c98a8;margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
           '<div style="display:flex;flex-direction:column;gap:9px">' +
-          '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' +
-          '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile (full image)</button>' +
-          '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
+          '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid #3a3746;background:#22202a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:#ff4d7a"></i>View status</button>' +
+          '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid #3a3746;background:#22202a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:#6ea8ff"></i>View profile (full image)</button>' +
+          '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:#9c98a8;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
         '</div></div>';
       var mdiv = document.createElement('div');
-      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
-      mdiv.innerHTML = '<button id="pmClose" aria-label="Close" style="position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:14px;cursor:pointer;z-index:2"><i class="fas fa-xmark"></i></button>' +
-        '<img src="' + escModal(avatar) + '" alt="" style="width:100%;max-height:70vh;object-fit:contain;display:block"/>' +
-        '<div style="padding:16px 16px 12px;text-align:center;background:linear-gradient(to top,rgba(0,0,0,.55) 0%,transparent 100%)">' +
-          '<div style="font-size:12px;font-weight:700;color:var(--text-muted,#9c98a8);margin-bottom:10px;text-transform:uppercase;letter-spacing:.05em">Actions</div>' +
-          '<div style="display:flex;flex-direction:column;gap:9px">' +
-          '<button id="pmStatus" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-play" style="margin-right:7px;color:var(--accent,#ff0050)"></i>View status</button>' +
-          '<button id="pmProfile" style="padding:11px;border-radius:11px;border:1px solid var(--border,#2b2836);background:var(--input-bg,#22202a);color:var(--text,#fff);font-size:13px;font-weight:700;cursor:pointer;font-family:inherit"><i class="fas fa-user" style="margin-right:7px;color:var(--blue,#3b82f6)"></i>View profile (full image)</button>' +
-          '<button id="pmClose" style="padding:9px;border-radius:11px;border:none;background:transparent;color:var(--text-muted,#9c98a8);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">Cancel</button>' +
-        '</div></div>';
-      var mdiv = document.createElement('div');
-      mdiv.style.cssText = 'background:var(--card,#17151b);border:1px solid var(--border,#2b2836);border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
+      mdiv.style.cssText = 'background:#17151b;border:1px solid #2b2836;border-radius:18px;padding:0;max-width:min(90vw,420px);width:100%;box-shadow:0 20px 70px rgba(0,0,0,.5);overflow:hidden';
       mdiv.innerHTML = html;
       m.appendChild(mdiv);
       document.body.appendChild(m);
