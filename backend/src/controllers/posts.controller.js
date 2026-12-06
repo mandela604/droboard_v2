@@ -37,7 +37,7 @@ async function get(req, res) {
 async function update(req, res) {
   return base.wrap(res, async () => {
     const post = await posts.loadOr404(req.valid.params.id);
-    if (!posts.canWrite(post, req.user)) { const e = new Error('forbidden'); e.status = 403; throw e; }
+    if (!await posts.canWrite(post, req.user)) { const e = new Error('forbidden'); e.status = 403; throw e; }
     return posts.updatePost({ post, data: req.valid.body, viewerId: req.user.id });
   });
 }
@@ -45,7 +45,7 @@ async function update(req, res) {
 async function remove(req, res) {
   return base.wrap(res, async () => {
     const post = await posts.loadOr404(req.valid.params.id);
-    if (!posts.canWrite(post, req.user)) { const e = new Error('forbidden'); e.status = 403; throw e; }
+    if (!await posts.canWrite(post, req.user)) { const e = new Error('forbidden'); e.status = 403; throw e; }
     return posts.deletePost({ post });
   });
 }

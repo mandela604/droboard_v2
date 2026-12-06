@@ -606,6 +606,7 @@
         const s = window.AuthSession.getSync() || {};
         if (s.name) currentUser.name = s.name;
         if (s.avatar) currentUser.avatar = s.avatar;
+        if (s.handle) currentUser.handle = s.handle;
       }
     } catch (e) {}
     // Production identity bridge: when the app sets window.DroboardUser from
@@ -1350,7 +1351,12 @@ const expandedIds = new Set(); // comment ids the reader expanded via "See more"
       _lastDotsTrigger = triggerEl || null;
       bindMenuDismiss();
       const c = findById(comments, cid);
-      const isOwn = c && c.name === currentUser.name;
+      // The backend already answers ownership via `mine` (it compares user ids
+      // and page `postedBy`). Name comparison is only a legacy fallback —
+      // comment `name` is a username while session `name` is a full name, so
+      // it fails for almost every real user.
+      const isOwn = c && (c.mine === true
+        || (c.mine === undefined && (c.name === currentUser.name || c.handle === currentUser.handle)));
       let overlay = document.getElementById(instId + '-menuov');
       if (!overlay) {
         overlay = document.createElement('div');
@@ -1414,10 +1420,18 @@ const expandedIds = new Set(); // comment ids the reader expanded via "See more"
       }
       else if (action === 'edit') startEdit(cid);
       else if (action === 'delete') {
-        removeById(comments, cid);
-        if (threadOpenId === cid) closeThread();
-        syncAll();
-        _toast('🗑️ Comment deleted.');
+        // Persist to the server first — a local-only splice came back after
+        // every reload and made Delete look broken.
+        deleteComment(cid).then(function () {
+          removeById(comments, cid);
+          if (threadOpenId === cid) closeThread();
+          syncAll();
+          _toast('🗑️ Comment deleted.');
+          if (typeof options.onDotsAction === 'function') options.onDotsAction(action, c);
+        }).catch(function (e) {
+          _toast('❌ ' + ((e && e.message) || 'Could not delete comment'));
+        });
+        return false;
       }
       else if (action === 'follow') _toast(`✅ Following @${c?.name}!`);
       if (typeof options.onDotsAction === 'function') options.onDotsAction(action, c);
@@ -1730,9 +1744,17 @@ const expandedIds = new Set(); // comment ids the reader expanded via "See more"
     return true;
   }
 
+  async function deleteComment(id) {
+    const res = await fetch(COMMENTS_API + '/comments/' + encodeURIComponent(id), {
+      method: 'DELETE', credentials: 'include',
+    });
+    if (!res.ok) throw new Error('Delete failed (' + res.status + ')');
+    return true;
+  }
+
   window.DroboardComments = {
     attach,
-    api: { shapeComment: shapeComment, fetchComments: fetchComments, postComment: postComment, editComment: editComment },
+    api: { shapeComment: shapeComment, fetchComments: fetchComments, postComment: postComment, editComment: editComment, deleteComment: deleteComment },
   };
 
 })();

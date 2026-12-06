@@ -10,12 +10,15 @@ const POST_TYPES = ['announcement', 'post', 'debate', 'shoutout', 'repost', 'pol
 // Share channels: must match the 8 data-platform values in share-modal.js (line 422-450).
 const SHARE_CHANNELS = ['whatsapp', 'twitter', 'instagram', 'telegram', 'facebook', 'threads', 'reddit', 'copy', 'status', 'profile'];
 
-function canWrite(post, user) {
+async function canWrite(post, user) {
   if (!user) return false;
   if ((user.roles || []).includes('admin')) return true;
   if (String(post.authorId) === String(user.id)) return true;
-  // Page posts are authored by @droboard; its managers may moderate them.
-  return !!post.page && isPageManager(user.id);
+  // Page posts are authored by the pseudo @droboard account. The human who
+  // published them is recorded in `postedBy` and may edit/delete them.
+  if (post.page && String(post.postedBy || '') === String(user.id)) return true;
+  // Remaining page moderation is role/roster based (async DB lookup).
+  return !!post.page && await isPageManager(user.id);
 }
 
 // Composer payload → stored shape. Both dialects converge: poll opts strings
@@ -280,7 +283,9 @@ function toCard(p, author, viewerId, userRx) {
     liked: has(p.likedBy),
     saved: has(p.savedBy),
     hidden: has(p.hiddenBy),
-    mine: !!v && String(p.authorId) === v,
+    // Page posts belong to @droboard, but the human publisher in `postedBy`
+    // is the owner for UI actions (Edit/Delete/Pin).
+    mine: !!v && (String(p.authorId) === v || (!!p.page && String(p.postedBy || '') === v)),
     reactions: reactionCounts(p),
     userRx: userRx || null,
   });

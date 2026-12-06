@@ -92,6 +92,19 @@
     .pcc-pill-review{background:rgba(251,191,36,.08);color:#b57e00;border-color:rgba(251,191,36,.25)}
     .pcc-pill-recommend{background:rgba(52,211,153,.08);color:#0d9668;border-color:rgba(52,211,153,.25)}
 
+    /* Shoutout — shared so Feed/profile/library render like the Droboard page. */
+    .dpc-body{display:block}
+    .drb-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:20px;margin-bottom:9px}
+    .drb-badge-shout{background:rgba(251,191,36,.14);color:#b57e00;border:1px solid rgba(251,191,36,.3)}
+    .drb-badge-ann{background:rgba(255,0,80,.08);color:var(--acc);border:1px solid var(--bd-acc)}
+    .drb-shout-card{display:flex;align-items:center;gap:10px;border:1px solid var(--border,rgba(127,127,127,.2));border-radius:12px;padding:10px;margin-top:4px;cursor:pointer}
+    .drb-shout-av{width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0}
+    .drb-shout-info{flex:1;min-width:0}
+    .drb-shout-name{font-size:13px;font-weight:800;color:var(--tx-high)}
+    .drb-shout-tag{font-size:10.5px;color:var(--tx-muted);margin-top:1px}
+    .drb-shout-follow{border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:18px;padding:6px 12px;font-size:10.5px;font-weight:800;cursor:pointer;font-family:inherit;flex-shrink:0}
+    .drb-shout-follow.ing{background:transparent;color:var(--tx-muted);border-color:var(--border)}
+
     .pcc-heading{font-size:15px;font-weight:700;color:var(--tx-high);line-height:1.35;margin-bottom:6px}
     .pcc-text{font-size:14px;line-height:1.55;margin-bottom:11px;color:var(--tx-body);white-space:pre-line}
     .pcc-text[data-pcc-openpost],.pcc-quote-text[data-pcc-openpost]{cursor:pointer}
@@ -600,6 +613,39 @@
        "See more" are applied by the measured post-render pass
        (_applyTruncation): short posts render clean, long ones collapse to
        the uniform line budget. */
+    /* Shoutout card — the person being shouted out, not the page publisher.
+       Registered here (not per-page) so Feed/profile/library match Droboard. */
+    'shoutout': (post) => {
+      const s = post.shoutout || {};
+      const role = s.role || 'Writer';
+      const st = s.stats || {};
+      let statBits = '';
+      if (role === 'Reader') {
+        statBits = `<span><b>${esc(s.readingHours || 0)}</b>h read</span><span><b>${esc(s.chaptersRead || 0)}</b> books finished</span><span><b>${esc(s.streak || 0)}</b> day streak</span>`;
+      } else {
+        const reads = st.reads != null ? (Number(st.reads) >= 1000 ? ((Number(st.reads) / 1000) | 0) + 'k' : st.reads) : '';
+        const followers = st.followers != null ? st.followers : '';
+        const books = st.books != null ? (Array.isArray(st.books) ? st.books.length : st.books) : '';
+        if (reads !== '' || followers !== '' || books !== '') {
+          statBits = `<span><b>${esc(reads)}</b> reads</span><span><b>${esc(followers)}</b> followers</span><span><b>${esc(books)}</b> books</span>`;
+        }
+      }
+      const uid = String(s.id || s._writerId || s.userId || '');
+      return `
+        <div class="dpc-body">
+          <div class="drb-badge drb-badge-shout"><i class="fas fa-star"></i> Shoutout</div>
+          ${post.text ? `<div class="pcc-text" data-pcc-text>${esc(post.text)}</div>` : ''}
+          <div class="drb-shout-card" data-shout-open="${escAttr(uid)}" data-shout-handle="${escAttr(String(s.handle || '').replace(/^@/, ''))}">
+            <img class="drb-shout-av" src="${esc(s.avatar || '/assets/icon-192.png')}" alt="" loading="lazy"/>
+            <div class="drb-shout-info">
+              <div class="drb-shout-name">@${esc(s.name || '')}</div>
+              <div class="drb-shout-tag">${esc(s.tagline || '')}</div>
+              ${statBits ? `<div style="display:flex;gap:8px;margin-top:4px;font-size:10px;color:var(--tx-muted)">${statBits}</div>` : ''}
+            </div>
+            ${uid ? `<button class="drb-shout-follow${s.following ? ' ing' : ''}" data-shout-follow="${escAttr(uid)}">${s.following ? '✓ Following' : '+ Follow'}</button>` : ''}
+          </div>
+        </div>`;
+    },
     'default': (post) => {
       return `
         ${post.heading ? `<div class="pcc-heading">${esc(post.heading)}</div>` : ''}
@@ -722,6 +768,36 @@
       if (!card) return;
       const post = _findPost(card.dataset.pccId);
       if (!post) return;
+
+      // Shoutout actions are about the PERSON in the card, never the page
+      // publisher. Intercept before the generic [data-pcc-name] handler so
+      // clicking the shouted author opens their profile, not @droboard.
+      const shoutFollow = e.target.closest('[data-shout-follow]');
+      if (shoutFollow) {
+        if (window.RequireAuth && !RequireAuth.ensure('follow this writer')) return;
+        e.stopImmediatePropagation();
+        const uid = shoutFollow.getAttribute('data-shout-follow');
+        const following = !!(post.shoutout && post.shoutout.following);
+        fetch('/api/users/' + encodeURIComponent(uid) + '/follow', {
+          method: following ? 'DELETE' : 'POST', credentials: 'include',
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status === 401 ? 'Sign in to follow' : 'Follow failed');
+          const next = Object.assign({}, post, { shoutout: Object.assign({}, post.shoutout || {}, { following: !following }) });
+          update(next);
+          if (window.toast) window.toast(following ? 'Unfollowed' : '✅ Following!');
+        }).catch(function (err) { if (window.toast) window.toast('❌ ' + (err.message || 'Follow failed')); });
+        return;
+      }
+      const shoutCard = e.target.closest('.drb-shout-card, [data-shout-open]');
+      if (shoutCard) {
+        e.stopImmediatePropagation();
+        const s = post.shoutout || {};
+        const raw = shoutCard.getAttribute('data-shout-handle') || s.handle || shoutCard.getAttribute('data-shout-open') || s.id || s._writerId;
+        const handle = String(raw || '').replace(/^@/, '');
+        if (handle) location.href = 'profile.html?handle=' + encodeURIComponent(handle);
+        else if (window.toast) window.toast('Profile unavailable');
+        return;
+      }
 
       // "See more" — expand / collapse the clamped block IN PLACE.
       // The button is injected directly after its block, so the target is

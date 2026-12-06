@@ -163,6 +163,11 @@ function mapPost(p){
   mapped.fullName = 'Droboard';
   mapped.handle = '@droboard';
   mapped.authorId = mapped.authorId || '';
+  // Keep the server's ownership answer (page posts are credited to the human
+  // in `postedBy`) so the dots menu can offer Edit/Delete/Pin again.
+  mapped.mine = !!(p.mine || p.isOwn);
+  mapped.isOwn = mapped.mine;
+  mapped.pinnable = mapped.mine;
   return mapped;
 }
 function findPostAnywhere(id){

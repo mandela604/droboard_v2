@@ -3,14 +3,14 @@
 const { z } = require('zod');
 const base = require('../controllers/base.controller');
 const { validate, generalLimiter, writeLimiter, audit } = require('../middleware/http');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/guards');
 
 function Router() { return require('express').Router(); }
 const router = Router();
 
 // droboard-page-service contracts (backend has unprefixed versions)
-router.get('/droboard-page/posts', generalLimiter,
+router.get('/droboard-page/posts', optionalAuth, generalLimiter,
   validate(z.object({ query: z.object({
     tab: z.string().max(20).optional(), type: z.string().max(20).optional(),
     page: z.string().max(6).optional(), limit: z.string().max(6).optional(),
@@ -19,7 +19,7 @@ router.get('/droboard-page/posts', generalLimiter,
     const posts = require('../services/posts.service');
     // The page feed shows the page's OWN posts only — not everyone's.
     return base.wrap(res, async () => posts.listPosts(
-      Object.assign({}, req.valid.query, { surface: 'droboard' })
+      Object.assign({}, req.valid.query, { surface: 'droboard', viewerId: req.user && req.user.id })
     ));
   });
 
