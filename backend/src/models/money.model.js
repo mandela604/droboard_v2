@@ -156,7 +156,7 @@ const coinTransactionSchema = new mongoose.Schema({
   fiatAmount: { type: Number, required: true },
   fiatCurrency: { type: String, default: 'NGN' },
   // Web channels are recorded as the provider that actually took the money.
-  channel: { type: String, enum: ['play', 'appstore', 'web', 'paystack', 'flutterwave', 'reward', 'manual'], default: 'web' },
+  channel: { type: String, enum: ['play', 'appstore', 'web', 'paystack', 'flutterwave', 'bachs', 'reward', 'manual'], default: 'web' },
   storeRef: { type: String, default: '' }, // Play/AppStore purchase token (verified)
   // Store commission withheld at purchase, per channel, and the cash the
   // channel actually settles. 0 for spends/earn; both are purchase-only.

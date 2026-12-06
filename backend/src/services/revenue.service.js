@@ -68,7 +68,7 @@ function splitGift(faceValue, cfg) {
 // Commission each channel keeps. Play exposes no per-purchase commission, so
 // its rate is configured; Paystack/Flutterwave return the exact fee on verify
 // and the purchase path prefers that number over this fallback.
-const DEFAULT_CHANNEL_FEE_PCT = { play: 30, appstore: 30, paystack: 2, flutterwave: 2, web: 2 };
+const DEFAULT_CHANNEL_FEE_PCT = { play: 30, appstore: 30, paystack: 2, flutterwave: 2, bachs: 2, web: 2 };
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 function feeRateFor(cfg, channel) {

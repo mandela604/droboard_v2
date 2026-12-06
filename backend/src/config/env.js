@@ -48,6 +48,8 @@ module.exports = {
   flwSecretKey: process.env.FLW_SECRET_KEY || '',
   flwPublicKey: process.env.FLW_PUBLIC_KEY || '',
   flwWebhookHash: process.env.FLW_WEBHOOK_HASH || '',
+  bachsSecretKey: process.env.BACHS_SECRET_KEY || '',
+  bachsWebhookSecret: process.env.BACHS_WEBHOOK_SECRET || '',
   referralStage1Coins: parseInt(process.env.REFERRAL_STAGE1_COINS || '3', 10),
   referralStage2Coins: parseInt(process.env.REFERRAL_STAGE2_COINS || '2', 10),
   referralReadSeconds: parseInt(process.env.REFERRAL_READ_SECONDS || '1800', 10), // 30 min

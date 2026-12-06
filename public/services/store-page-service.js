@@ -487,6 +487,21 @@
         DroboardCurrency.onChange(function () { repaintCatalog(); });
       }
       applyTab();
+      // Returning from a hosted Bachs checkout: the webhook credits coins
+      // server-side; re-sync the wallet from the server, never locally.
+      try {
+        var bachs = new URLSearchParams(location.search).get('bachs');
+        if (!guest && bachs === 'success') {
+          toast('✅ Payment received — syncing your coins…');
+          if (StoreService.syncBalance) {
+            StoreService.syncBalance().then(function (bal) {
+              if (storeData) { storeData.balance = bal; renderBalance(storeData); }
+            });
+          }
+        } else if (bachs === 'cancel') {
+          toast('Payment cancelled — no coins were added.');
+        }
+      } catch (e) {}
       if (!guest) setTimeout(resumePending, 300);
       // The catalog endpoint attaches the balance when it can; the wallet
       // read is the authoritative split ({coins, bonus, paid}). Guests have

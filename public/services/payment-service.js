@@ -27,6 +27,7 @@
   function isApp() { return platform() !== 'web'; }
 
   var ALL_WEB = [
+    { id: 'bachs', name: 'Bachs', icon: 'fas fa-wallet', hint: 'Card · Bank transfer · Mobile money · Crypto' },
     { id: 'flutterwave', name: 'Flutterwave', icon: 'fas fa-wallet', hint: 'Card · Bank · Mobile money' },
     { id: 'paystack', name: 'Paystack', icon: 'fas fa-credit-card', hint: 'Card · Transfer · USSD' },
   ];
@@ -37,6 +38,7 @@
   // few African markets) only; Flutterwave covers NGN/USD/GBP.
   function supports(methodId, currency) {
     const cur = String(currency || 'NGN').toUpperCase();
+    if (methodId === 'bachs') return true; // Bachs handles NGN + multi-currency corridors
     if (cur === 'NGN') return true;
     if (methodId === 'paystack') return cur === 'USD' || cur === 'GHS' || cur === 'ZAR' || cur === 'KES';
     return methodId === 'flutterwave';
@@ -209,6 +211,27 @@
     });
   }
 
+  // Bachs is a hosted checkout: the server creates the session with the
+  // catalog price, and the signed webhook credits coins after payment.
+  function payWithBachs(opts) {
+    return fetch(API + '/bachs/checkout', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packCode: opts.packCode }),
+    }).then(function (res) {
+      return res.json().then(function (j) {
+        if (!res.ok || !j || !j.checkout_url) {
+          var e = new Error((j && j.error) || 'bachs_checkout_failed');
+          e.status = res.status;
+          throw e;
+        }
+        window.location.href = j.checkout_url;
+        // Never resolve: the page is navigating to the hosted checkout.
+        return new Promise(function () {});
+      });
+    });
+  }
+
   // checkout({ packCode, amountNGN, email?, method? }) -> server receipt.
   function checkout(opts) {
     opts = opts || {};
@@ -233,6 +256,7 @@
       off.status = 503;
       return Promise.reject(off);
     }
+    if (method === 'bachs') return payWithBachs(opts);
     if (method === 'flutterwave') return payWithFlutterwave(opts);
     return payWithPaystack(opts);
   }

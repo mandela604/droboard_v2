@@ -72,6 +72,29 @@ async function appstore(req, res) {
   });
 }
 
+// Bachs hosted checkout. Returns a redirect URL; coins are credited ONLY by
+// the signed collection.succeeded webhook, never by this response.
+async function bachsCheckout(req, res) {
+  return base.wrap(res, async () => {
+    const pack = await verify.lookupPack(req.valid.body.packCode);
+    const amount = verify.legFor(pack.doc, 'NGN');
+    if (!(Number(amount) > 0)) throw Object.assign(new Error('amount_mismatch'), { status: 402 });
+    const { User } = require('../models/user.model');
+    const u = await User.findOne({ id: String(req.user.id) }).select('email').lean();
+    const email = String((u && u.email) || req.user.email || '');
+    const env = require('../config/env');
+    const app = env.appUrl || '';
+    const session = await verify.createBachsCheckout({
+      amount, currency: 'NGN', email,
+      userId: req.user.id, packCode: pack.code,
+      reference: 'dro_' + String(req.user.id) + '_' + pack.code + '_' + Date.now().toString(36),
+      successUrl: (app ? app : '') + '/Pages/store.html?bachs=success',
+      cancelUrl: (app ? app : '') + '/Pages/store.html?bachs=cancel',
+    });
+    return { ok: true, checkout_url: session.checkout_url, checkout_id: session.checkout_id };
+  });
+}
+
 async function config(req, res) {
   return base.wrap(res, async () => {
     const env = require('../config/env');
@@ -80,6 +103,7 @@ async function config(req, res) {
     const enabled = [];
     if (env.flwPublicKey && env.flwSecretKey) enabled.push('flutterwave');
     if (env.paystackPublicKey && env.paystackSecret) enabled.push('paystack');
+    if (env.bachsSecretKey) enabled.push('bachs');
     return {
       paystackPublicKey: env.paystackPublicKey || '',
       flutterwavePublicKey: env.flwPublicKey || '',
@@ -143,4 +167,26 @@ async function flutterwaveWebhook(req, res) {
   });
 }
 
-module.exports = { paystack, flutterwave, play, appstore, paystackWebhook, flutterwaveWebhook, config };
+// Bachs -> server. Signature is checked on the raw body BEFORE JSON parsing.
+async function bachsWebhook(req, res) {
+  return base.wrap(res, async () => {
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body || {}));
+    if (!verify.verifyBachsSig(raw, req.headers)) {
+      const e = new Error('bad_webhook_signature');
+      e.status = 401;
+      throw e;
+    }
+    let event;
+    try { event = JSON.parse(raw.toString('utf8')); } catch (e) { throw Object.assign(new Error('bad_webhook_body'), { status: 400 }); }
+    if (!event || event.type !== 'collection.succeeded' || !event.data) return { ok: true, ignored: true };
+    const meta = event.data.metadata || {};
+    const userId = meta.userId, packCode = meta.packCode;
+    if (!userId || !packCode) throw Object.assign(new Error('webhook_missing_metadata'), { status: 400 });
+    // Re-verify the charge with Bachs so a forged/partial webhook cannot credit.
+    const v = await verify.verifyBachs({ paymentId: event.data.charge_id || event.data.checkout_id });
+    const pack = await verify.lookupPack(packCode);
+    return creditVerified({ userId: String(userId), pack, verified: v, channel: 'bachs', packCode: pack.code });
+  });
+}
+
+module.exports = { paystack, flutterwave, play, appstore, bachsCheckout, paystackWebhook, flutterwaveWebhook, bachsWebhook, config };

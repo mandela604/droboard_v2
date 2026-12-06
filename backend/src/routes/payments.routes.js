@@ -29,6 +29,9 @@ router.post('/paystack/verify', requireAuth, moneyLimiter, validate(z.object({ b
 router.post('/flutterwave/verify', requireAuth, moneyLimiter, validate(z.object({ body: flutterwaveBody })), ctrl.flutterwave);
 router.post('/play/verify', requireAuth, moneyLimiter, validate(z.object({ body: playBody })), ctrl.play);
 router.post('/appstore/verify', requireAuth, moneyLimiter, validate(z.object({ body: playBody })), ctrl.appstore);
+// Bachs uses a hosted checkout: create it here, credit only from the webhook.
+router.post('/bachs/checkout', requireAuth, moneyLimiter,
+  validate(z.object({ body: z.object({ packCode }).strict() })), ctrl.bachsCheckout);
 
 // Publishable config for inline SDKs (public keys only — never secrets).
 // No auth: the checkout sheet has to know which channels can actually take
@@ -40,5 +43,6 @@ router.get('/config', generalLimiter,
 // behind express.json or Paystack HMAC verification breaks.
 router.post('/webhook/paystack', ctrl.paystackWebhook);
 router.post('/webhook/flutterwave', ctrl.flutterwaveWebhook);
+router.post('/webhook/bachs', ctrl.bachsWebhook);
 
 module.exports = router;

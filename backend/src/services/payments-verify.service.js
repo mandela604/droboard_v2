@@ -26,7 +26,94 @@ function cfg() {
     paystackSecret: process.env.PAYSTACK_SECRET || '',
     flwSecret: process.env.FLW_SECRET_KEY || '',
     flwHash: process.env.FLW_WEBHOOK_HASH || '',
+    bachsSecret: process.env.BACHS_SECRET_KEY || '',
+    bachsWebhookSecret: process.env.BACHS_WEBHOOK_SECRET || '',
   };
+}
+function bachsApi() {
+  const c = cfg();
+  if (!c.bachsSecret) throw err('bachs_not_configured', 503);
+  // The key itself tells us the environment — never a client-supplied flag.
+  return {
+    base: /^sk_live_/.test(c.bachsSecret)
+      ? 'https://api.bachs.io'
+      : 'https://sandbox-api.bachs.io',
+    key: c.bachsSecret,
+  };
+}
+async function bachsRequest(path, opts) {
+  const api = bachsApi();
+  const res = await fetch(api.base + path, Object.assign({
+    headers: { Authorization: 'Bearer ' + api.key, 'Content-Type': 'application/json', Accept: 'application/json' },
+  }, opts || {}));
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const detail = (body && (body.detail || body.error || body.error_code)) || ('request_failed_' + res.status);
+    throw err('bachs_' + String(detail).toLowerCase().replace(/[^a-z0-9]+/g, '_'), res.status);
+  }
+  return body;
+}
+async function createBachsCheckout({ amount, currency, email, userId, packCode, reference, successUrl, cancelUrl }) {
+  const body = {
+    pricing: { price_type: 'fixed', amount: Number(amount).toFixed(2), currency: String(currency || 'NGN') },
+    metadata: { userId: String(userId), packCode: String(packCode) },
+    customer: { email: String(email || '') },
+    success_url: successUrl,
+    cancel_url: cancelUrl,
+    reference: String(reference || '').slice(0, 128),
+  };
+  if (!body.customer.email) throw err('email_required', 400);
+  return bachsRequest('/v1/checkout-sessions', { method: 'POST', body: JSON.stringify(body) });
+}
+async function verifyBachs({ paymentId }) {
+  if (!paymentId) throw err('no_receipt', 400);
+  const p = await bachsRequest('/v1/payments/' + encodeURIComponent(String(paymentId)));
+  if (!p || !['succeeded', 'accepted', 'overpaid'].includes(String(p.status || '').toLowerCase())) {
+    throw err('bachs_not_successful', 402);
+  }
+  const fee = (p.fees && p.fees.amount != null) ? Number(p.fees.amount) : null;
+  return {
+    ok: true,
+    orderId: String(p.payment_id || paymentId),
+    amount: Number(p.amount_paid != null ? p.amount_paid : p.amount),
+    currency: p.currency || 'NGN',
+    fee: Number.isFinite(fee) ? fee : null,
+    txRef: p.reference || (p.checkout_id ? String(p.checkout_id) : null),
+    raw: p,
+  };
+}
+// Bachs signs "{timestamp}.{raw_body}" with HMAC-SHA256. Accept both the V2
+// header (may carry several v1 values during rotation) and the legacy header.
+function verifyBachsSig(rawBody, headers) {
+  const secret = cfg().bachsWebhookSecret;
+  if (!secret) throw err('bachs_webhook_not_configured', 503);
+  const buf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(String(rawBody || ''));
+  const v2 = String((headers && (headers['x-bachs-signature-v2'] || headers['X-Bachs-Signature-V2'])) || '');
+  let timestamp = String((headers && (headers['x-bachs-timestamp'] || headers['X-Bachs-Timestamp'])) || '');
+  let signatures = [];
+  if (v2) {
+    const parts = v2.split(',');
+    for (const p of parts) {
+      const i = p.indexOf('=');
+      if (i < 0) continue;
+      const k = p.slice(0, i).trim(), v = p.slice(i + 1);
+      if (k === 't') timestamp = v;
+      if (k === 'v1') signatures.push(v);
+    }
+  } else {
+    const legacy = String((headers && (headers['x-bachs-signature'] || headers['X-Bachs-Signature'])) || '');
+    if (legacy) signatures.push(legacy);
+  }
+  if (!timestamp || !signatures.length) return false;
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts) || Math.abs(Date.now() / 1000 - ts) > 300) return false;
+  const expected = crypto.createHmac('sha256', secret)
+    .update(String(ts) + '.').update(buf).digest('hex');
+  return signatures.some(s => {
+    const a = Buffer.from(String(s)), b = Buffer.from(expected);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  });
 }
 
 // Pack catalog lookup: code -> { kind, coins, code, doc }. Coins are trusted;
@@ -206,5 +293,5 @@ function verifyFlwHash(header) {
 
 module.exports = {
   lookupPack, assertPackAmount, legFor, verifyPlay, verifyPaystack, verifyFlutterwave,
-  verifyPaystackSig, verifyFlwHash, cfg,
+  verifyPaystackSig, verifyFlwHash, createBachsCheckout, verifyBachs, verifyBachsSig, cfg,
 };
