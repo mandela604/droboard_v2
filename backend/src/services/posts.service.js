@@ -147,6 +147,68 @@ async function hydrateShoutout(s) {
   });
 }
 
+// A shoutout/recommendation is a social act: the person it is about should hear
+// about it, not just the person who posted. Best-effort by design — a
+// notification write must never stop the post itself from being saved.
+// Reuses the existing `mention` type so no new client catalog entry is needed.
+async function notifyPostTargets(post, fallbackAuthorId) {
+  const actorId = String(post.authorId || fallbackAuthorId || '');
+  if (!actorId) return;
+  const { notifyActor } = require('./notifications.service');
+  const { Book } = require('../models/content.model');
+  const seen = new Set();
+
+  // The row should name who shouted the user out, so resolve the actor's
+  // display name once. (The existing "Someone" token is used for anonymous
+  // likes/saves; a shoutout is meant to be attributable.)
+  const actor = await User.findOne({ id: actorId }).select('username fullName').lean().catch(() => null);
+  const clean = (v) => String(v || '').replace(/[|{}]/g, ' ').trim();
+  const actorHandle = clean(actor && actor.username);
+  const actorName = clean((actor && (actor.fullName || actor.username)) || 'Someone') || 'Someone';
+  const actorTag = actorHandle ? '{@' + actorHandle + '|' + actorName + '}' : actorName;
+
+  // Writer shoutout → the user named on the card. Only notify a real account:
+  // the composer sends an id, but an edited/forged payload must not create a
+  // dangling row for an id that does not exist.
+  const shout = post.shoutout || {};
+  const shoutId = String(shout.userId || shout.id || '').trim();
+  if (shoutId && shoutId !== actorId) {
+    const target = await User.findOne({ id: shoutId }).select('id').lean().catch(() => null);
+    if (target) {
+      await notifyActor({
+        recipientId: shoutId, actorId, type: 'mention',
+        title: actorTag + ' gave you a shoutout',
+        desc: (post.text || shout.tagline || 'You got a shout-out on Droboard.').slice(0, 160),
+        link: '/Pages/discussion.html?id=' + post.id, linkLabel: 'View post',
+        key: 'shoutout:' + post.id,
+      });
+      seen.add(shoutId);
+    }
+  }
+
+  // Story shoutout/recommendation → the book's owner. `storyRef.id` is the
+  // public book id, but accept a raw Mongo id too so an older payload still
+  // resolves to the right author.
+  const story = post.storyRef || {};
+  const storyId = String(story.id || '').trim();
+  if (storyId) {
+    const HEX24 = /^[a-f0-9]{24}$/i;
+    const q = HEX24.test(storyId) ? { $or: [{ id: storyId }, { _id: storyId }] } : { id: storyId };
+    const book = await Book.findOne(q).select('id authorId title').lean().catch(() => null);
+    const ownerId = book ? String(book.authorId || '') : '';
+    if (ownerId && ownerId !== actorId && !seen.has(ownerId)) {
+      const title = (book && book.title) || story.title || 'your story';
+      await notifyActor({
+        recipientId: ownerId, actorId, type: 'mention',
+        title: actorTag + ' recommended your story',
+        desc: (post.note || ('"' + title + '"')).slice(0, 160),
+        link: '/Pages/discussion.html?id=' + post.id, linkLabel: 'View post',
+        key: 'story-shoutout:' + post.id,
+      });
+    }
+  }
+}
+
 async function createPost({ authorId, data }) {
   if (data.type === 'recommendation' && data.storyRef && data.storyRef.id) {
     const { ReadingProgress } = require('../models/social.model');
@@ -171,6 +233,7 @@ async function createPost({ authorId, data }) {
   }
   const post = await Post.create(Object.assign({}, payload, { authorId: payload.authorId || authorId }));
   await counters.bump(post.authorId, 'postCount', 1);
+  try { await notifyPostTargets(post, authorId); } catch (e) { /* non-fatal */ }
   return (await shape([post], authorId))[0];
 }
 
@@ -330,6 +393,11 @@ async function updatePost({ post, data, viewerId }) {
     post.shoutout = await hydrateShoutout(data.shoutout);
   }
   await post.save();
+  // Editing a post to add/change its shoutout should notify the new target too.
+  // The per-post key makes this idempotent, so a plain text edit is a no-op.
+  if (data.shoutout !== undefined) {
+    try { await notifyPostTargets(post, viewerId); } catch (e) { /* non-fatal */ }
+  }
   return (await shape([post], viewerId))[0];
 }
 
