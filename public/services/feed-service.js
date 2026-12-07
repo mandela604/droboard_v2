@@ -804,7 +804,7 @@
   }
   function routeHandle(h){
     if(toDroboardPage(h)) location.href='droboard-page.html';
-    else location.href='profile.html?handle='+encodeURIComponent(String(h||'').replace(/^@/,'')); 
+    else location.href='profile.html?u='+encodeURIComponent(String(h||'').replace(/^@/,'')); 
   }
   async function configureMenu() {
     if (!window.DroboardMenu) return;

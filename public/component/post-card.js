@@ -795,7 +795,7 @@
         e.stopImmediatePropagation();
         const s = post.shoutout || {};
         const handle = String(s.handle || s.name || s.id || s._writerId || '').replace(/^@/, '');
-        if (handle) location.href = 'profile.html?handle=' + encodeURIComponent(handle);
+        if (handle) location.href = 'profile.html?u=' + encodeURIComponent(handle);
         else if (window.toast) window.toast('Profile unavailable');
         return;
       }
@@ -805,7 +805,7 @@
         const s = post.shoutout || {};
         const raw = shoutCard.getAttribute('data-shout-handle') || s.handle || shoutCard.getAttribute('data-shout-open') || s.id || s._writerId;
         const handle = String(raw || '').replace(/^@/, '');
-        if (handle) location.href = 'profile.html?handle=' + encodeURIComponent(handle);
+        if (handle) location.href = 'profile.html?u=' + encodeURIComponent(handle);
         else if (window.toast) window.toast('Profile unavailable');
         return;
       }

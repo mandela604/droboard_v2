@@ -665,7 +665,7 @@ function attachPostCard(){
       const post=findPostAnywhere(id);
       const s=(post && post.shoutout)||{};
       const handle=String(s.handle||'').replace(/^@/,'')||String(s.id||'');
-      if(handle) location.href='profile.html?handle='+encodeURIComponent(handle);
+      if(handle) location.href='profile.html?u='+encodeURIComponent(handle);
       else toast('Profile unavailable');
       return;
     }
@@ -717,7 +717,7 @@ async function initSpotlight(){
       if(u && u.isFollowing!=null) isFollowing=!!u.isFollowing;
     }catch(e){}
     FOLLOW_STATE[a.id]=isFollowing;
-    return { id:a.id, name:a.name, av:a.av, ring:'none', isLive:false, statuses:null, verified:a.verified, rank:null, following:isFollowing, profileUrl:'profile.html?handle='+encodeURIComponent(a.handle) };
+    return { id:a.id, name:a.name, av:a.av, ring:'none', isLive:false, statuses:null, verified:a.verified, rank:null, following:isFollowing, profileUrl:'profile.html?u='+encodeURIComponent(a.handle) };
   }));
   // Status rings come from the live status store (by handle) — never seeded.
   const handles=people.map(function(p){ const a=authors.find(function(a2){return a2.id===p.id}); return a&&a.handle; }).filter(Boolean);
