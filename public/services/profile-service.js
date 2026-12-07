@@ -528,10 +528,23 @@ function refreshStoryRing(p) {
     /* The server carries the viewer's follow flag on the profile payload. */
     const startedFollowing = !!PROFILE.isFollowing;
     _following = startedFollowing;
-    el.innerHTML = `<button class="pact follow${startedFollowing ? ' ing' : ''}" id="followBtn">${startedFollowing ? '✓ Following' : '+ Follow'}</button>`;
+    /* Admin staff can start a DM from any profile. The chat page already
+       supports ?contact=<handle> (it resolves the user, then opens/creates
+       the 1:1 conversation), so this is just the missing entry point. */
+    const ownerHandle = String((PROFILE && PROFILE.handle) || '').replace(/^@/, '');
+    const myHandle = String(ME_HANDLE || '').replace(/^@/, '');
+    const canMessage = !!(window.AuthSession && AuthSession.hasRole) &&
+      AuthSession.hasRole('admin') && !!ownerHandle && ownerHandle !== myHandle;
+    el.innerHTML = `<button class="pact follow${startedFollowing ? ' ing' : ''}" id="followBtn">${startedFollowing ? '✓ Following' : '+ Follow'}</button>` +
+      (canMessage ? `<button class="pact msg" id="msgOwnerBtn" title="Message @${escModal(ownerHandle)}"><i class="fas fa-comment-dots"></i></button>` : '');
     document.getElementById('followBtn').addEventListener('click', () => {
       if (PREVIEW_ROLE === null) { toast('👁 Visitor preview — following is disabled here.'); return; }
       toggleFollowOwner();
+    });
+    const msgOwnerBtn = document.getElementById('msgOwnerBtn');
+    if (msgOwnerBtn) msgOwnerBtn.addEventListener('click', () => {
+      if (window.RequireAuth && !RequireAuth.ensure('send a message')) return;
+      window.location.href = 'chat.html?contact=' + encodeURIComponent(ownerHandle);
     });
   }
 
