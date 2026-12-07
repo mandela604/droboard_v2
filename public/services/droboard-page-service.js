@@ -580,23 +580,8 @@ function attachPostCard(){
     DroboardPostCard.registerType('announcement', function(post){
       return '<div class="dpc-body"><div class="drb-badge drb-badge-ann"><i class="fas fa-bullhorn"></i> Announcement</div>'+(post.title?'<div class="dpc-title">'+esc(post.title)+'</div>':'')+(post.text?'<div class="pcc-text">'+esc(post.text)+'</div>':'')+(post.image?'<img class="pcc-image" src="'+esc(post.image)+'" alt="" loading="lazy" data-image-open="1"/>':'')+'</div>';
     });
-    // Shoutout facts come only from the post's server payload (set when the
-    // manager composed it) — there is no client-side writer directory.
-    DroboardPostCard.registerType('shoutout', function(post){
-      const s=post.shoutout||{};
-      const role=s.role||'Writer';
-      let statBits='';
-      const st=s.stats||{};
-      if(role==='Reader'){
-        statBits='<span><b style="color:var(--tx-high)">'+esc(String(s.readingHours||0))+'</b>h read</span><span><b style="color:var(--tx-high)">'+esc(String(s.chaptersRead||0))+'</b> books finished</span><span><b style="color:var(--tx-high)">'+esc(String(s.streak||0))+'</b> day streak</span>';
-      } else {
-        const reads=st.reads!=null? (st.reads>=1000? (st.reads/1000|0)+'k' : st.reads) : '';
-        const followers=st.followers!=null? st.followers : '';
-        const books=st.books!=null? (Array.isArray(st.books)?st.books.length:st.books) : '';
-        if(reads!=='' || followers!=='' || books!=='') statBits='<span><b style="color:var(--tx-high)">'+esc(String(reads))+'</b> reads</span><span><b style="color:var(--tx-high)">'+esc(String(followers))+'</b> followers</span><span><b style="color:var(--tx-high)">'+esc(String(books))+'</b> books</span>';
-      }
-      return '<div class="dpc-body"><div class="drb-badge drb-badge-shout"><i class="fas fa-star"></i> Shoutout</div>'+(post.text?'<div class="pcc-text">'+esc(post.text)+'</div>':'')+'<div class="drb-shout-card" data-shout-open="'+post.id+'"><img class="drb-shout-av" src="'+esc(s.avatar||DROBOARD_LOGO)+'" loading="lazy"/><div class="drb-shout-info"><div class="drb-shout-name">@'+esc(s.name||'')+'</div><div class="drb-shout-tag">'+esc(s.tagline||'')+'</div>'+(statBits?'<div style="display:flex;gap:8px;margin-top:4px;font-size:10px;color:var(--tx-muted)">'+statBits+'</div>':'')+'</div><button class="drb-shout-follow'+(s.following?' ing':'')+'" data-shout-follow="'+esc(s.id||s._writerId||'')+'">'+(s.following?'✓ Following':'+ Follow')+'</button></div></div>';
-    });
+    // Shoutout is rendered by the shared post-card component so Droboard,
+    // Feed, Discussion and Profile all show the exact same card.
   }catch(e){}
 
   DroboardPostCard.attach(area, {

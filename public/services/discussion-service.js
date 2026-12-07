@@ -98,6 +98,7 @@
       poll: p.poll || null,
       debateData: p.debateData || null,
       amaData: p.amaData || null,
+      shoutout: p.shoutout || null,
       note: p.note || '',
       text: p.text || '',
       heading: p.heading || '',
