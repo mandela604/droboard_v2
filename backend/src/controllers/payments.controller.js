@@ -182,8 +182,15 @@ async function bachsWebhook(req, res) {
     const meta = event.data.metadata || {};
     const userId = meta.userId, packCode = meta.packCode;
     if (!userId || !packCode) throw Object.assign(new Error('webhook_missing_metadata'), { status: 400 });
-    // Re-verify the charge with Bachs so a forged/partial webhook cannot credit.
-    const v = await verify.verifyBachs({ paymentId: event.data.charge_id || event.data.checkout_id });
+    // Re-verify with Bachs: the checkout's base amount is validated against
+    // the pack catalog and its metadata is bound to THIS user + pack, so any
+    // payment method/currency (cards, mobile money, crypto) credits correctly
+    // and a mismatched receipt can never credit a different order.
+    const v = await verify.verifyBachs({
+      paymentId: event.data.charge_id,
+      checkoutId: event.data.checkout_id,
+      expectUserId: String(userId), expectPackCode: String(packCode),
+    });
     const pack = await verify.lookupPack(packCode);
     return creditVerified({ userId: String(userId), pack, verified: v, channel: 'bachs', packCode: pack.code });
   });

@@ -66,21 +66,56 @@ async function createBachsCheckout({ amount, currency, email, userId, packCode, 
   if (!body.customer.email) throw err('email_required', 400);
   return bachsRequest('/v1/checkout-sessions', { method: 'POST', body: JSON.stringify(body) });
 }
-async function verifyBachs({ paymentId }) {
-  if (!paymentId) throw err('no_receipt', 400);
-  const p = await bachsRequest('/v1/payments/' + encodeURIComponent(String(paymentId)));
+/* A Bachs checkout can be paid in ANY corridor: NGN card/bank transfer, GHS
+   and other mobile money, international USD cards, crypto. The customer's
+   payment currency is NOT our catalog price — the checkout session's base
+   `amount`/`currency` is, because we created it from the pack's NGN leg.
+   So we validate the base amount (never the converted payment amount) and
+   bind the session's metadata to the user + pack we were asked to credit. */
+async function verifyBachs({ paymentId, checkoutId, expectUserId, expectPackCode }) {
+  if (!checkoutId && !paymentId) throw err('no_receipt', 400);
+  const session = checkoutId
+    ? await bachsRequest('/v1/checkout-sessions/' + encodeURIComponent(String(checkoutId)))
+    : null;
+  if (session && String(session.status || '').toLowerCase() !== 'completed') {
+    throw err('bachs_not_successful', 402);
+  }
+  // The checkout metadata is the binding between a paid session and our
+  // user/pack. A mismatch means this receipt belongs to a different order.
+  if (session) {
+    const m = session.metadata || {};
+    if (expectUserId && String(m.userId || '') !== String(expectUserId)) {
+      throw err('webhook_metadata_mismatch', 400);
+    }
+    if (expectPackCode && String(m.packCode || '') !== String(expectPackCode)) {
+      throw err('webhook_metadata_mismatch', 400);
+    }
+  }
+  const p = paymentId
+    ? await bachsRequest('/v1/payments/' + encodeURIComponent(String(paymentId)))
+    : (session && session.charge);
   if (!p || !['succeeded', 'accepted', 'overpaid'].includes(String(p.status || '').toLowerCase())) {
     throw err('bachs_not_successful', 402);
   }
-  const fee = (p.fees && p.fees.amount != null) ? Number(p.fees.amount) : null;
+  // Authoritative base amount in OUR catalog currency (NGN) — identical to
+  // legFor(pack.doc, 'NGN') used when the checkout was created.
+  const baseAmount = session && Number(session.amount) > 0
+    ? Number(session.amount)
+    : Number(p.amount_paid != null ? p.amount_paid : p.amount);
+  const baseCurrency = session ? String(session.currency || 'NGN').toUpperCase() : String(p.currency || 'NGN').toUpperCase();
+  if (!(Number(baseAmount) > 0)) throw err('bad_amount', 402);
   return {
     ok: true,
-    orderId: String(p.payment_id || paymentId),
-    amount: Number(p.amount_paid != null ? p.amount_paid : p.amount),
-    currency: p.currency || 'NGN',
-    fee: Number.isFinite(fee) ? fee : null,
-    txRef: p.reference || (p.checkout_id ? String(p.checkout_id) : null),
-    raw: p,
+    orderId: String(p.payment_id || paymentId || checkoutId),
+    amount: baseAmount,
+    currency: baseCurrency,
+    // Provider fee is in the CUSTOMER's currency; never mix it with the NGN
+    // base amount above. Use the channel's configured rate instead.
+    fee: null,
+    paidAmount: Number(p.amount_paid != null ? p.amount_paid : p.amount),
+    paidCurrency: String(p.currency || baseCurrency).toUpperCase(),
+    txRef: p.reference || (checkoutId ? String(checkoutId) : null),
+    raw: { payment: p, checkout: session },
   };
 }
 // Bachs signs "{timestamp}.{raw_body}" with HMAC-SHA256. Accept both the V2
