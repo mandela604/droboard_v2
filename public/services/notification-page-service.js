@@ -210,7 +210,16 @@
       Store().requestPermission().then(function (p) {
         document.getElementById('permDesc').textContent = permText();
         document.getElementById('permBtn').textContent = permLabel();
-        if (p === 'granted') toast('Push enabled on this device');
+        if (p !== 'granted') return;
+        /* Permission alone is not a subscription: register this device with
+           the push service too. Guarded — push-client may not be loaded. */
+        if (window.DroboardPush && window.DroboardPush.enable) {
+          window.DroboardPush.enable().then(function (ok) {
+            toast(ok === false ? 'Permission allowed, but this device could not subscribe' : 'Push enabled on this device');
+          });
+        } else {
+          toast('Push enabled on this device');
+        }
       });
     });
     document.getElementById('resetBtn').addEventListener('click', function () {

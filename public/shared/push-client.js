@@ -33,6 +33,7 @@
   var _regPromise = null;
   var _prompt = null;
   var _booting = false;
+  var _lastSync = 0;
 
   function supported() {
     return !!(window.isSecureContext && 'serviceWorker' in navigator &&
@@ -91,7 +92,10 @@
         keys: { p256dh: keys.p256dh, auth: keys.auth },
         ua: String(navigator.userAgent || '').slice(0, 380),
       }),
-    }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }).then(function (r) {
+      if (r && r.ok) _lastSync = Date.now();
+      return !!(r && r.ok);
+    }).catch(function () { return false; });
   }
 
   // Registers the worker and returns the current subscription, creating one
@@ -247,17 +251,33 @@
   }
 
   /* ── boot ─────────────────────────────────────────────────────────── */
+  function syncSubscription() {
+    if (!supported() || isNativeShell() || !topLevel() || !signedIn()) return;
+    if (Notification.permission !== 'granted') return;
+    // A focus can fire many times a minute; the server row is an upsert, so
+    // one refresh per 10 minutes is plenty.
+    if (Date.now() - _lastSync < 600000) return;
+    fetchConfig().then(function (cfg) {
+      if (!cfg || !cfg.configured) return;
+      subscription(cfg, true).then(function (sub) { if (sub) postSubscription(sub); });
+    });
+  }
+
   function boot() {
     if (_booting) return;
     _booting = true;
     if (!supported() || isNativeShell() || !topLevel() || !signedIn()) return;
 
+    // Permission can be granted from the settings page (or the browser's own
+    // UI) while push-client is already loaded — re-check when the tab returns.
+    window.addEventListener('focus', syncSubscription);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) syncSubscription();
+    });
+
     if (Notification.permission === 'granted') {
       // Already allowed on this device: keep the server row in sync silently.
-      fetchConfig().then(function (cfg) {
-        if (!cfg || !cfg.configured) return;
-        subscription(cfg, true).then(function (sub) { if (sub) postSubscription(sub); });
-      });
+      syncSubscription();
       return;
     }
     if (Notification.permission !== 'default') return;
