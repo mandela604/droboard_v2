@@ -91,4 +91,36 @@ router.put('/settings', requireAuth, writeLimiter,
   validate(z.object({ body: z.record(z.any()) })),
   async (req, res) => base.wrap(res, async () => notifications.saveSettings({ userId: req.user.id, body: req.valid.body })));
 
+// ── browser / PWA push ───────────────────────────────────────────────────────
+// The client fetches the VAPID public key, subscribes with the browser push
+// service, and posts the subscription here. Delivery is done by notify()
+// through services/push.service.js; these routes only manage the rows.
+const push = require('../services/push.service');
+
+router.get('/push/public-key', generalLimiter,
+  async (req, res) => base.wrap(res, async () => ({
+    key: push.publicKey(), configured: push.configured(),
+  })));
+
+const pushSubscriptionBody = z.object({
+  endpoint: z.string().min(8).max(2048),
+  keys: z.object({
+    p256dh: z.string().min(1).max(500),
+    auth: z.string().min(1).max(200),
+  }).strict(),
+  ua: z.string().max(400).optional(),
+}).strict();
+
+router.post('/push/subscribe', requireAuth, writeLimiter,
+  validate(z.object({ body: pushSubscriptionBody })),
+  async (req, res) => base.wrap(res, async () => push.save({
+    userId: req.user.id, subscription: req.valid.body, ua: req.valid.body.ua,
+  })));
+
+router.post('/push/unsubscribe', requireAuth, writeLimiter,
+  validate(z.object({ body: z.object({ endpoint: z.string().min(8).max(2048) }).strict() })),
+  async (req, res) => base.wrap(res, async () => push.remove({
+    userId: req.user.id, endpoint: req.valid.body.endpoint,
+  })));
+
 module.exports = router;

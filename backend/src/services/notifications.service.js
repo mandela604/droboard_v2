@@ -179,6 +179,12 @@ async function notify({ recipientId, actorId, type, title, desc, link, key, audi
     const { emitToUser } = require('../socket');
     emitToUser(recipientId, 'notify', shape(n.toJSON()));
   } catch (e) {}
+  // Browser/PWA push — fire-and-forget and fully gated inside the service
+  // (push-eligible type, recipient channel matrix, VAPID configured). An
+  // unreachable push service must never delay or fail the stored row.
+  if (t.push) {
+    try { require('./push.service').sendToUser(recipientId, n).catch(() => {}); } catch (e) {}
+  }
   return shape(n.toJSON());
 }
 

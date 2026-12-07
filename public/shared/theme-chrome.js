@@ -88,6 +88,15 @@
       document.body.appendChild(nb);
     }
 
+    // Browser/PWA push registration (inert until VAPID keys exist server-side).
+    if (!window.DroboardPush && !document.getElementById('push-client-script')) {
+      var pc = document.createElement('script');
+      pc.src = '/shared/push-client.js?v=1';
+      pc.id = 'push-client-script';
+      pc.defer = true;
+      document.body.appendChild(pc);
+    }
+
     // One bell painter per page: the count chip goes blue on an unread chat.
     if (!window.NotifService && !document.getElementById('notif-service-script')) {
       var b = document.createElement('script');
