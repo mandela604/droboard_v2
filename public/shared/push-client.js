@@ -65,6 +65,16 @@
     return out;
   }
 
+  // sw.js focuses an existing tab and asks it to open the notification target.
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        var d = e && e.data;
+        if (d && d.type === 'dro:navigate' && d.url) location.href = d.url;
+      });
+    }
+  } catch (e) { /* older browsers: openWindow in the worker still works */ }
+
   function register() {
     if (!_regPromise) {
       _regPromise = navigator.serviceWorker.register('/sw.js', { scope: '/' })
