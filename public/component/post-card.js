@@ -788,17 +788,6 @@
         }).catch(function (err) { if (window.toast) window.toast('❌ ' + (err.message || 'Follow failed')); });
         return;
       }
-      // Any name/avatar tap on a shoutout post means the PERSON being shouted
-      // out — including the card header, which hosts normally route to the
-      // page publisher (and therefore to the manager's own profile).
-      if (post.type === 'shoutout' && (e.target.closest('[data-pcc-name]') || e.target.closest('[data-pcc-avatar]'))) {
-        e.stopImmediatePropagation();
-        const s = post.shoutout || {};
-        const handle = String(s.handle || s.name || s.id || s._writerId || '').replace(/^@/, '');
-        if (handle) location.href = 'profile.html?u=' + encodeURIComponent(handle);
-        else if (window.toast) window.toast('Profile unavailable');
-        return;
-      }
       const shoutCard = e.target.closest('.drb-shout-card, [data-shout-open]');
       if (shoutCard) {
         e.stopImmediatePropagation();
