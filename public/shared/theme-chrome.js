@@ -78,6 +78,16 @@
       document.body.appendChild(s);
     }
 
+    // In-app toast for `dro:notification` (all types). Loaded next to the
+    // socket so it runs exactly on pages that can receive the event.
+    if (!window.DroboardNotifBanner && !document.getElementById('notif-banner-script')) {
+      var nb = document.createElement('script');
+      nb.src = '../shared/notification-banner.js?v=1';
+      nb.id = 'notif-banner-script';
+      nb.defer = true;
+      document.body.appendChild(nb);
+    }
+
     // One bell painter per page: the count chip goes blue on an unread chat.
     if (!window.NotifService && !document.getElementById('notif-service-script')) {
       var b = document.createElement('script');

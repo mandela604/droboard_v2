@@ -578,7 +578,7 @@ function attachPostCard(){
   // natural height and blow up the whole card.
   try{
     DroboardPostCard.registerType('announcement', function(post){
-      return '<div class="dpc-body"><div class="drb-badge drb-badge-ann"><i class="fas fa-bullhorn"></i> Announcement</div>'+(post.title?'<div class="dpc-title">'+esc(post.title)+'</div>':'')+(post.text?'<div class="pcc-text">'+esc(post.text)+'</div>':'')+(post.image?'<img class="pcc-image" src="'+esc(post.image)+'" alt="" loading="lazy" data-image-open="1"/>':'')+'</div>';
+      return '<div class="pcc-body"><div class="drb-badge drb-badge-ann"><i class="fas fa-bullhorn"></i> Announcement</div>'+(post.title?'<div class="dpc-title">'+esc(post.title)+'</div>':'')+(post.text?'<div class="pcc-text">'+esc(post.text)+'</div>':'')+(post.image?'<img class="pcc-image" src="'+esc(post.image)+'" alt="" loading="lazy" data-image-open="1"/>':'')+'</div>';
     });
     // Shoutout is rendered by the shared post-card component so Droboard,
     // Feed, Discussion and Profile all show the exact same card.
@@ -888,6 +888,7 @@ function initCollections(){
       +(isManager
         ? '<button id="pmSupportToggle" style="width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.22);background:rgba(128,128,128,.07);cursor:pointer;margin-bottom:10px"><i class="fas fa-heart" style="color:var(--acc,#ff0050);font-size:15px"></i><span style="flex:1;text-align:left"><b style="display:block;font-size:13.5px;color:var(--tx-high,#161616)">Support strip on main feed</b><span style="font-size:11.5px;color:var(--tx-muted,#666)">'+(showSupport?'Showing below the composer':'Hidden from the main feed')+'</span></span><span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;color:'+(showSupport?'#16a34a':'var(--tx-faint,#999)')+';background:'+(showSupport?'rgba(22,163,74,.12)':'rgba(128,128,128,.12)')+'">'+(showSupport?'ON':'OFF')+'</span></button>'
         : '')
+      +'<button id="pmNotifyToggle" style="width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.22);background:rgba(128,128,128,.07);cursor:pointer;margin-bottom:10px"><i class="fas fa-bell" style="color:var(--acc,#ff0050);font-size:15px"></i><span style="flex:1;text-align:left"><b style="display:block;font-size:13.5px;color:var(--tx-high,#161616)">Post notifications</b><span style="font-size:11.5px;color:var(--tx-muted,#666)">'+(notifyOn?'Alerts for new @droboard posts':'Off — tap to enable')+'</span></span><span style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;color:'+(notifyOn?'#16a34a':'var(--tx-faint,#999)')+';background:'+(notifyOn?'rgba(22,163,74,.12)':'rgba(128,128,128,.12)')+'">'+(notifyOn?'ON':'OFF')+'</span></button>'
       +'<button id="pmCancel" style="width:100%;padding:13px;border-radius:14px;border:1px solid rgba(128,128,128,.22);background:transparent;color:var(--tx-muted,#666);font-size:13px;font-weight:700;cursor:pointer">Cancel</button></div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', function(e){ if(e.target===ov) closePageMenu(); });
@@ -899,6 +900,12 @@ function initCollections(){
       const next=savePageSettings({ showSupport:!getPageSettings().showSupport });
       renderMainSupport(); closePageMenu(); openPageMenu();
       toast(next.showSupport?'✅ Support strip showing':'Support strip hidden');
+    });
+    const nt=document.getElementById('pmNotifyToggle');
+    if(nt) nt.addEventListener('click', function(){
+      closePageMenu();
+      global.DroboardOfficial.toggleNotify();
+      openPageMenu();
     });
   }
 
@@ -1003,8 +1010,8 @@ function wirePageChrome(){
   // Follow / notify top buttons (owned by service)
   var fb=document.getElementById('followBtn');
   if(fb && !fb._wired){ fb._wired=true; fb.addEventListener('click', function(){ global.DroboardOfficial.toggleFollow(); }); }
-  var nb=document.getElementById('notifBtn');
-  if(nb && !nb._wired){ nb._wired=true; nb.addEventListener('click', function(){ global.DroboardOfficial.toggleNotify(); }); }
+  // The bell is now a real inbox link (with count) — the follow-notify
+  // preference lives in the page menu instead.
   // Keep comment-section colors in sync with page theme (light -> body.theme-white, dark -> default)
   if(!wirePageChrome._themeSync){
     wirePageChrome._themeSync=true;

@@ -64,6 +64,7 @@ const TYPES = {
   referral_joined: { cat: 'system', kind: 'row', audience: 'both', push: true },
   security: { cat: 'system', kind: 'row', audience: 'both', push: true },
   announcement: { cat: 'system', kind: 'row', audience: 'both', push: false },
+  page_post: { cat: 'system', kind: 'row', audience: 'both', push: false },
 };
 
 // Per-category icon the renderer tints an avatar with when the row has no actor

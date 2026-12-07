@@ -114,6 +114,7 @@
     referral_joined: { cat: 'system', kind: 'row', audience: 'both', push: true, cooldownHours: 0 },
     security: { cat: 'system', kind: 'row', audience: 'both', push: true, cooldownHours: 0 },
     announcement: { cat: 'system', kind: 'row', audience: 'both', push: false, cooldownHours: 48 },
+    page_post: { cat: 'system', kind: 'row', audience: 'both', push: false, cooldownHours: 0 },
   };
 
   /* Types a client may raise about ITSELF. Activity rows (like, comment,
@@ -147,7 +148,7 @@
     book_flagged: 'Flagged books', book_unflagged: 'Unflagged books',
     referral_joined: 'Referrals',
     verification: 'Verification',
-    security: 'Security', announcement: 'Announcements',
+    security: 'Security', announcement: 'Announcements', page_post: 'Droboard posts',
   };
 
   /* ── cache ─────────────────────────────────────────────────── */

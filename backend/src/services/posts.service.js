@@ -212,6 +212,30 @@ async function notifyPostTargets(post, fallbackAuthorId) {
   }
 }
 
+// A new @droboard post notifies the page's followers. Rows go into the
+// ordinary Notification collection so the inbox and unread-count pick them
+// up automatically — no separate page notification store.
+async function notifyPageFollowers(post, authorId) {
+  if (!post.page) return;
+  const pageId = await pageAccountId();
+  if (!pageId) return;
+  const { Follow } = require('../models/social.model');
+  const notifications = require('./notifications.service');
+  const follows = await Follow.find({ followingId: pageId }).select('followerId').lean();
+  for (const f of follows) {
+    const rid = String(f.followerId || '');
+    if (!rid || rid === String(authorId)) continue;
+    await notifications.notify({
+      recipientId: rid, actorId: String(authorId), type: 'page_post',
+      title: 'New post from @droboard',
+      desc: String(post.title || post.heading || post.text || '').slice(0, 140),
+      link: 'Pages/droboard-page.html',
+      key: 'page-post:' + String(post.id) + ':' + rid,
+      audience: 'both', thumb: post.image || '',
+    });
+  }
+}
+
 async function createPost({ authorId, data }) {
   if (data.type === 'recommendation' && data.storyRef && data.storyRef.id) {
     const { ReadingProgress } = require('../models/social.model');
@@ -237,6 +261,7 @@ async function createPost({ authorId, data }) {
   const post = await Post.create(Object.assign({}, payload, { authorId: payload.authorId || authorId }));
   await counters.bump(post.authorId, 'postCount', 1);
   try { await notifyPostTargets(post, authorId); } catch (e) { /* non-fatal */ }
+  try { await notifyPageFollowers(post, authorId); } catch (e) { /* non-fatal */ }
   return (await shape([post], authorId))[0];
 }
 

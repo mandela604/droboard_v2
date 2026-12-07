@@ -93,7 +93,7 @@
     .pcc-pill-recommend{background:rgba(52,211,153,.08);color:#0d9668;border-color:rgba(52,211,153,.25)}
 
     /* Shoutout — shared so Feed/profile/library render like the Droboard page. */
-    .dpc-body{display:block}
+    .pcc-body{display:block}
     .drb-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:4px 9px;border-radius:20px;margin-bottom:9px}
     .drb-badge-shout{background:rgba(251,191,36,.14);color:#b57e00;border:1px solid rgba(251,191,36,.3)}
     .drb-badge-ann{background:rgba(255,0,80,.08);color:var(--acc);border:1px solid var(--bd-acc)}
@@ -632,7 +632,7 @@
       }
       const uid = String(s.id || s._writerId || s.userId || '');
       return `
-        <div class="dpc-body">
+        <div class="pcc-body">
           <div class="drb-badge drb-badge-shout"><i class="fas fa-star"></i> Shoutout</div>
           ${post.text ? `<div class="pcc-text" data-pcc-text>${esc(post.text)}</div>` : ''}
           <div class="drb-shout-card" data-shout-open="${escAttr(uid)}" data-shout-handle="${escAttr(String(s.handle || '').replace(/^@/, ''))}">
