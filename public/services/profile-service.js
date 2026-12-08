@@ -1558,6 +1558,12 @@ function refreshStoryRing(p) {
     await loadGenres();
     ME_HANDLE = await ProfileData.getCurrentUserHandle();
     const requested = params.get('u');
+    // @droboard is a pseudo account with no login — its public face is the
+    // official page, never this reader-style profile with rank/stats.
+    if (String(requested || '').replace(/^@/, '').toLowerCase() === 'droboard') {
+      location.replace('droboard-page.html');
+      return;
+    }
     REQ_HANDLE = requested;
     VIEW_HANDLE = requested || ME_HANDLE;
 

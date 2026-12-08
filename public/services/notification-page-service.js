@@ -15,6 +15,7 @@
   const Store = () => window.DroboardNotifStore;
   let role = 'all';
   let activeFilter = 'all';
+  let pageOnly = false; // ?scope=page — the @droboard inbox view
 
   const ROUTES = {
     league_finish: 'leaderboard.html',
@@ -96,6 +97,7 @@
     const counts = Store().unreadByCat();
     let visible = 0;
     Store().all().forEach(function (i) {
+      if (pageOnly && i.type !== 'page_post') return;
       if (i.unread && (role === 'all' || i.audience === 'both' || i.audience === role)) visible++;
     });
     counts.all = visible;
@@ -111,7 +113,8 @@
 
   function render() {
     const S = Store();
-    const items = S.list({ role: role, cat: activeFilter });
+    const items = S.list({ role: role, cat: activeFilter })
+      .filter(i => !pageOnly || i.type === 'page_post');
     const mount = document.getElementById('feed');
     if (!window.DroboardNotif) { mount.innerHTML = '<div class="empty">Notification component failed to load.</div>'; return; }
     mount.innerHTML = items.length
@@ -310,6 +313,11 @@
       return;
     }
     const q = new URLSearchParams(location.search);
+    pageOnly = q.get('scope') === 'page';
+    if (pageOnly) {
+      const head = document.querySelector('.page-head h1, #pageTitle');
+      if (head) head.textContent = '@droboard notifications';
+    }
     const wanted = q.get('role');
     if (wanted === 'author' || wanted === 'reader') role = wanted;
     else {

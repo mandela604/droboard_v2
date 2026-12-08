@@ -1023,6 +1023,20 @@ function wirePageChrome(){
   }
 }
 
+async function paintPageNotifCount(){
+  const el=document.getElementById('pageNotifCount');
+  if(!el) return;
+  try{
+    const r=await fetch('/api/notifications?limit=100',{credentials:'include'});
+    if(!r.ok) return;
+    const j=await r.json();
+    const items=(j&&j.items)||[];
+    const n=items.filter(function(i){ return i.type==='page_post' && i.unread; }).length;
+    if(n>0){ el.textContent=n>99?'99+':String(n); el.style.display='flex'; }
+    else el.style.display='none';
+  }catch(e){}
+}
+
 async function init(){
   // loading → empty → root states like profile.html:30
   const ls=document.getElementById('loadingState');
@@ -1071,6 +1085,7 @@ async function init(){
     initSpotlight();
     initCollections();
     renderPageStats();
+    paintPageNotifCount();
     const wf=document.getElementById('statWritersFeatured'); if(wf) wf.textContent = (function(){ const ids=new Set(); POSTS.forEach(function(p){ if(p.type==='shoutout'&&p.shoutout&&p.shoutout.id) ids.add(p.shoutout.id); }); return ids.size; })();
     const sp=document.getElementById('statPosts'); if(sp) sp.textContent=fmtN(feedTotal);
     const lm=document.getElementById('loadMoreBtn'); if(lm) lm.addEventListener('click', loadMore);    paintLoadMoreBtn();
