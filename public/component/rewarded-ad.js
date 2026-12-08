@@ -18,6 +18,19 @@
 (function () {
   'use strict';
 
+  /* ── AdMob (native app only) ────────────────────────────────────────
+     The website/PWA keeps the house overlay below. Inside the Capacitor
+     APK this file shows a real Google AdMob rewarded video instead, and
+     falls back to the house overlay when AdMob has no fill.
+
+     Before publishing, flip ADMOB_TEST to false and replace BOTH ids with
+     the ones from your AdMob account. The App ID also lives in
+     android/app/src/main/res/values/strings.xml.                          */
+  var ADMOB_TEST = true;
+  var ADMOB_REWARDED_ID = ADMOB_TEST
+    ? 'ca-app-pub-3940256099942544/5224354917'      // Google test rewarded ad
+    : 'ca-app-pub-0000000000000000/0000000000';     // ← your real ad unit
+
   var CSS = [
     '.rwd-ov{position:fixed;inset:0;z-index:1200;background:#000;display:none;flex-direction:column}',
     '.rwd-ov.show{display:flex}',
@@ -146,7 +159,7 @@
     }
   }
 
-  function show(opts) {
+  function webShow(opts) {
     _ensure();
     if (document.getElementById('rwdOv').classList.contains('show')) return;
     _opts = opts || {};
@@ -175,6 +188,88 @@
         count.textContent = left;
       }
     }, 1000);
+  }
+
+  /* ── native AdMob rewarded video ──────────────────────────────────── */
+  function admobPlugin() {
+    try {
+      var C = window.Capacitor;
+      if (!C || typeof C.isNativePlatform !== 'function' || !C.isNativePlatform()) return null;
+      if (C.Plugins && C.Plugins.AdMob) return C.Plugins.AdMob;
+      if (typeof C.registerPlugin === 'function') return C.registerPlugin('AdMob');
+    } catch (e) {}
+    return null;
+  }
+
+  var _admobReady = null;
+  function admobReady(P) {
+    if (!_admobReady) {
+      _admobReady = P.initialize({ initializeForTesting: ADMOB_TEST }).catch(function (e) {
+        _admobReady = null;
+        throw e;
+      });
+    }
+    return _admobReady;
+  }
+
+  function showNative(opts, P) {
+    var handles = [];
+    var done = false;
+    var rewarded = false;
+
+    function cleanup() {
+      handles.forEach(function (h) { try { h.remove(); } catch (e) {} });
+      handles = [];
+    }
+    function finish(ok) {
+      if (done) return;
+      done = true;
+      cleanup();
+      var cb = ok ? opts.onComplete : opts.onQuit;
+      if (typeof cb === 'function') { try { cb(); } catch (e) {} }
+    }
+    // No fill or SDK error: keep today's behaviour (house overlay), so an
+    // ad-network outage never blocks a chapter unlock or a coin task.
+    function fallback() {
+      if (done) return;
+      done = true;
+      cleanup();
+      webShow(opts);
+    }
+    function listen(name, fn) {
+      try {
+        var p = P.addListener(name, fn);
+        if (p && typeof p.then === 'function') {
+          p.then(function (h) {
+            if (done) { try { h.remove(); } catch (e) {} } else handles.push(h);
+          }).catch(function () {});
+        } else if (p) {
+          handles.push(p);
+        }
+      } catch (e) {}
+    }
+
+    listen('onRewardedVideoAdReward', function () { rewarded = true; });
+    listen('onRewardedVideoAdDismissed', function () { finish(rewarded); });
+    listen('onRewardedVideoAdFailedToLoad', fallback);
+    listen('onRewardedVideoAdFailedToShow', fallback);
+
+    admobReady(P).then(function () {
+      return P.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_TEST });
+    }).then(function () {
+      return P.showRewardVideoAd();
+    }).then(function () {
+      // Shown. Credit is granted ONLY by the SDK's Rewarded event; Dismissed
+      // closes the flow and decides whether the view completed.
+      setTimeout(function () { finish(rewarded); }, 180000);
+    }).catch(function () { fallback(); });
+  }
+
+  function show(opts) {
+    opts = opts || {};
+    var P = admobPlugin();
+    if (P) { showNative(opts, P); return; }
+    webShow(opts);
   }
 
   window.DroboardRewardedAd = { show: show };
