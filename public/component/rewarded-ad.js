@@ -23,13 +23,14 @@
      APK this file shows a real Google AdMob rewarded video instead, and
      falls back to the house overlay when AdMob has no fill.
 
-     Before publishing, flip ADMOB_TEST to false and replace BOTH ids with
-     the ones from your AdMob account. The App ID also lives in
-     android/app/src/main/res/values/strings.xml.                          */
-  var ADMOB_TEST = true;
+     ADMOB_TEST=true swaps in Google's sample units (they show a "Test Ad"
+     label and pay nothing) — use it on a debug build. Production uses the
+     Droboard app's real units. The App ID also lives in
+     android/app/src/main/res/values/strings.xml and must be the same app. */
+  var ADMOB_TEST = false;
   var ADMOB_REWARDED_ID = ADMOB_TEST
     ? 'ca-app-pub-3940256099942544/5224354917'      // Google test rewarded ad
-    : 'ca-app-pub-0000000000000000/0000000000';     // ← your real ad unit
+    : 'ca-app-pub-2005931781386288/1126738505';     // Droboard "Chapter Unlock Reward"
 
   var CSS = [
     '.rwd-ov{position:fixed;inset:0;z-index:1200;background:#000;display:none;flex-direction:column}',

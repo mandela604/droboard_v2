@@ -4,6 +4,7 @@
     <string name="title_activity_main">Droboard</string>
     <string name="package_name">com.droboard.app</string>
     <string name="custom_url_scheme">com.droboard.app</string>
-    <!-- AdMob test App ID. Replace with the real one from AdMob before release. -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob App ID for Droboard "Chapter Unlock Reward". Must keep the same
+         AdMob app as ADMOB_REWARDED_ID in public/component/rewarded-ad.js. -->
+    <string name="admob_app_id">ca-app-pub-2005931781386288~8090447152</string>
 </resources>
