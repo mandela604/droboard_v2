@@ -389,7 +389,8 @@ function tipKey({ fromUserId, authorId, coins, giftCode, requestId }) {
 async function sendTip({ fromUserId, authorId, coins, giftCode, coinFaceNGN, requestId }) {
   if (!coins || coins < 1) { const e = new Error('bad_amount'); e.status = 400; throw e; }
   const key = tipKey({ fromUserId, authorId, coins, giftCode, requestId });
-  return txn.run(async (session) => {
+  const isPlatformTip = authorId === PLATFORM_TARGET;
+  const out = await txn.run(async (session) => {
     const wallet = await Wallet.findOne({ userId: fromUserId, kind: 'reader' }).session(session);
     if (!wallet || wallet.coinBalance < coins) { const e = new Error('insufficient'); e.status = 402; throw e; }
     // A tip is a gift of real money, so it is paid from bought coins only.
@@ -453,6 +454,20 @@ async function sendTip({ fromUserId, authorId, coins, giftCode, coinFaceNGN, req
       { $inc: { fiatAvail: s.writer, lifetimeEarned: s.writer } }, txn.withSession(session, { upsert: true }));
     return { balance: readerBalance(wallet), writerShare: s.writer }; // tip/gift flow
   });
+  if (isPlatformTip && !out.duplicate) {
+    try {
+      const actor = await User.findOne({ id: String(fromUserId) }).select('username fullName avatar').lean();
+      const handle = (actor && actor.username) || '';
+      await require('./posts.service').notifyPageManagers({
+        actorId: String(fromUserId), cat: 'revenue',
+        title: '{@|Someone} supported @droboard',
+        desc: (giftCode ? 'Gift ' + giftCode : 'Support tip') + ' · ' + coins + ' coins',
+        link: 'Pages/droboard-page.html',
+        key: 'page-support:' + key, linkLabel: 'View page',
+      });
+    } catch (e) {}
+  }
+  return out;
 }
 
 /* Earn tasks ("watch ad", "daily check-in", blog reads…). The client can name a

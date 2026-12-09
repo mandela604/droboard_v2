@@ -215,18 +215,19 @@ async function createComment({ authorId, user, data }) {
     //    author for a discussion (the debate/story thread owner).
     let ownerId = null;
     let ownerKind = scope === 'post' ? 'post' : 'story';
+    let pagePost = null, pageThread = null;
     if (scope === 'post' && postId) {
       const { Post } = require('../models/social.model');
-      const p = await Post.findOne({ id: postId }).select('authorId').lean();
-      if (p) ownerId = String(p.authorId);
+      const p = await Post.findOne({ id: postId }).select('authorId page type').lean();
+      if (p) { ownerId = String(p.authorId); if (p.page === 'droboard') pagePost = p; }
     } else if ((scope === 'story' || scope === 'chapter') && storyId) {
       const { Book } = require('../models/content.model');
       const b = await Book.findOne({ id: storyId }).select('authorId').lean();
       if (b) ownerId = String(b.authorId);
     } else if (scope === 'discussion' && (discussionId || postId)) {
       const { Discussion } = require('../models/social.model');
-      const d = await Discussion.findOne({ id: String(discussionId || postId) }).select('authorId').lean();
-      if (d) { ownerId = String(d.authorId); ownerKind = 'discussion'; }
+      const d = await Discussion.findOne({ id: String(discussionId || postId) }).select('authorId postedBy').lean();
+      if (d) { ownerId = String(d.authorId); ownerKind = 'discussion'; if (d.postedBy) pageThread = d; }
     }
     if (ownerId && ownerId !== String(notifActorId) && ownerId !== parentAuthorId) {
       // Different person from the parent comment author — send separate notification
@@ -237,6 +238,19 @@ async function createComment({ authorId, user, data }) {
         title: `{@${actorHandle}|${actorName}} commented on your ${ownerKind === 'post' ? 'post' : ownerKind === 'discussion' ? 'discussion' : 'story'}`,
         desc: descSnippet,
         key: 'comment:' + notifActorId + ':' + comment.id,
+      }).catch(() => {});
+    }
+    // Page activity goes to the people who manage @droboard, never followers.
+    if (pagePost || pageThread || (parent && parent.postedBy)) {
+      const postsSvc = require('./posts.service');
+      const targetLink = link || '/Pages/droboard-page.html';
+      postsSvc.notifyPageManagers({
+        actorId: String(notifActorId), cat: 'activity',
+        title: parent && parent.postedBy
+          ? '{@|Someone} replied to a @droboard comment'
+          : '{@|Someone} commented on @droboard',
+        desc: descSnippet, link: targetLink,
+        key: 'page-comment:' + comment.id, linkLabel: 'View comment',
       }).catch(() => {});
     }
   } catch (e) { /* non-fatal — never break the comment save */ }
@@ -317,6 +331,19 @@ async function toggleLike({ comment, userId }) {
   if (i === -1) { comment.likedBy.push(userId); comment.likes += 1; }
   else { comment.likedBy.splice(i, 1); comment.likes = Math.max(0, comment.likes - 1); }
   await comment.save();
+  if (i === -1 && comment.postedBy) {
+    try {
+      let link = '/Pages/droboard-page.html';
+      if (comment.scope === 'discussion') link = '/Pages/discussion.html?id=' + (comment.discussionId || comment.postId || '');
+      else if (comment.scope === 'post') link = '/Pages/discussion.html?id=' + comment.postId;
+      await require('./posts.service').notifyPageManagers({
+        actorId: String(userId), cat: 'activity',
+        title: '{@|Someone} liked a @droboard comment',
+        desc: String(comment.text || '').slice(0, 80),
+        link, key: 'page-comment-like:' + comment.id, linkLabel: 'View comment',
+      });
+    } catch (e) {}
+  }
   return { liked: i === -1, likes: comment.likes };
 }
 
@@ -377,6 +404,7 @@ async function reactToComment({ comment, userId, rid }) {
     try {
       const actor = await User.findOne({ id: uid }).select('username fullName avatar').lean();
       const actorName = (actor && (actor.fullName || actor.username)) || 'Someone';
+      const actorHandle = (actor && actor.username) || '';
       const commentSnippet = (comment.text || '').slice(0, 60);
       // Build the correct link based on what the comment belongs to
       let link = '';
@@ -400,6 +428,14 @@ async function reactToComment({ comment, userId, rid }) {
         linkLabel: 'View',
         key: 'comment-react:' + uid + ':' + comment.id,
       });
+      if (comment.postedBy) {
+        await require('./posts.service').notifyPageManagers({
+          actorId: uid, cat: 'activity',
+          title: '{@|Someone} reacted to a @droboard comment',
+          desc: commentSnippet ? `"${commentSnippet}${commentSnippet.length === 60 ? '…' : ''}"` : '',
+          link, key: 'page-comment-react:' + comment.id, linkLabel: 'View comment',
+        });
+      }
     } catch (e) { /* non-fatal */ }
   }
   return { counts: commentReactionCounts(comment), userRx: rid };
