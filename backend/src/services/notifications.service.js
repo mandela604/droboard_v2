@@ -34,21 +34,30 @@ function shape(doc) {
   return out;
 }
 
+// Page rows are staff-only. Filter them out for everyone else (including
+// legacy rows already stored) so ordinary followers never see them.
+async function pageRowsAllowed(userId) {
+  try { return await require('./posts.service').isPageManager(userId); }
+  catch (e) { return false; }
+}
+
 async function list({ userId, unread, page, limit }) {
   const filter = { recipientId: userId };
+  if (!(await pageRowsAllowed(userId))) filter.type = { $ne: 'page_post' };
   if (unread === 'true' || unread === true) filter.unread = true;
   const pg = Math.max(1, parseInt(page, 10) || 1);
   const lim = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
   const [rows, total, unreadCount] = await Promise.all([
     Notification.find(filter).sort({ createdAt: -1 }).skip((pg - 1) * lim).limit(lim).lean(),
     Notification.countDocuments(filter),
-    Notification.countDocuments({ recipientId: userId, unread: true }),
+    Notification.countDocuments({ ...filter, unread: true }),
   ]);
   return { items: rows.map(shape), total, unreadCount, page: pg, limit: lim };
 }
 
 async function unreadCount(userId) {
   const filter = { recipientId: userId, unread: true };
+  if (!(await pageRowsAllowed(userId))) filter.type = { $ne: 'page_post' };
   // The bell paints its count blue when a chat is in there, so the split has to
   // come from the server — the client only holds the current page of rows.
   const [count, chats] = await Promise.all([
@@ -139,9 +148,13 @@ async function notifyActor({ actorId, title, ...rest }) {
 
 // A server cron owns the same `key` dedupe the client store uses, so emit() is
 // idempotent: re-running a milestone backfill cannot create a second row.
-async function notify({ recipientId, actorId, type, title, desc, link, key, audience, metrics, chips, icon, badge, medal, cover, avatar, rank, rankNote, iconName, tier, tierClass, color, count, linkLabel, thumb }) {
+async function notify({ recipientId, actorId, type, title, desc, link, key, audience, cat, kind, metrics, chips, icon, badge, medal, cover, avatar, rank, rankNote, iconName, tier, tierClass, color, count, linkLabel, thumb }) {
   const { User } = require('../models/user.model');
   const t = TYPES[type] || {};
+  // Page rows are manager-only even if another emitter tries to send one.
+  if (type === 'page_post' && !(await pageRowsAllowed(recipientId))) {
+    return { skipped: true, reason: 'not_page_manager' };
+  }
   const recipient = await User.findOne({ id: recipientId }).select('settings.notifications').lean();
   if (recipient && recipient.settings && recipient.settings.notifications === false) {
     return { skipped: true };
@@ -172,7 +185,7 @@ async function notify({ recipientId, actorId, type, title, desc, link, key, audi
     recipientId, actorId, type, title, desc: desc || '', link: link || '',
     thumb: thumb || '',
     key: key || undefined,
-    cat: t.cat, kind: t.kind, audience: audience || t.audience,
+    cat: cat || t.cat, kind: kind || t.kind, audience: audience || t.audience,
     payload,
   });
   try {

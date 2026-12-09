@@ -212,28 +212,48 @@ async function notifyPostTargets(post, fallbackAuthorId) {
   }
 }
 
-// A new @droboard post notifies the page's followers. Rows go into the
-// ordinary Notification collection so the inbox and unread-count pick them
-// up automatically — no separate page notification store.
+// Page notifications are for the people who RUN the page, not every follower.
+// Use the same authority as publishing (PageManager roster or staff roles).
+async function pageManagerIds() {
+  const { PageManager } = require('../models/social.model');
+  const { User } = require('../models/user.model');
+  const ids = new Set();
+  const roster = await PageManager.find({}).select('userId').lean().catch(() => []);
+  roster.forEach(r => { if (r.userId) ids.add(String(r.userId)); });
+  const staff = await User.find({ roles: { $in: PAGE_POST_ROLES } }).select('id').lean().catch(() => []);
+  staff.forEach(u => ids.add(String(u.id)));
+  const pageId = await pageAccountId();
+  if (pageId) ids.delete(String(pageId));
+  return [...ids];
+}
+
+async function notifyPageManagers({ actorId, title, desc, link, key, cat, linkLabel, thumb }) {
+  const notifications = require('./notifications.service');
+  const ids = await pageManagerIds();
+  for (const rid of ids) {
+    if (!rid || String(rid) === String(actorId)) continue;
+    if (!(await isPageManager(rid))) continue;
+    try {
+      await notifications.notify({
+        recipientId: rid, actorId: actorId ? String(actorId) : undefined,
+        type: 'page_post', cat: cat || 'system', kind: 'row', audience: 'both',
+        title, desc: desc || '', link, key: key + ':' + rid, linkLabel, thumb: thumb || '',
+      });
+    } catch (e) { /* notifications never block the write */ }
+  }
+}
+
+// Kept as a thin wrapper so existing callers don't change.
 async function notifyPageFollowers(post, authorId) {
   if (!post.page) return;
-  const pageId = await pageAccountId();
-  if (!pageId) return;
-  const { Follow } = require('../models/social.model');
-  const notifications = require('./notifications.service');
-  const follows = await Follow.find({ followingId: pageId }).select('followerId').lean();
-  for (const f of follows) {
-    const rid = String(f.followerId || '');
-    if (!rid || rid === String(authorId)) continue;
-    await notifications.notify({
-      recipientId: rid, actorId: String(authorId), type: 'page_post',
-      title: 'New post from @droboard',
-      desc: String(post.title || post.heading || post.text || '').slice(0, 140),
-      link: 'Pages/droboard-page.html',
-      key: 'page-post:' + String(post.id) + ':' + rid,
-      audience: 'both', thumb: post.image || '',
-    });
-  }
+  await notifyPageManagers({
+    actorId: authorId,
+    title: 'New post from @droboard',
+    desc: String(post.title || post.heading || post.text || '').slice(0, 140),
+    link: 'Pages/droboard-page.html',
+    key: 'page-post:' + String(post.id),
+    cat: 'system', linkLabel: 'View post', thumb: post.image || '',
+  });
 }
 
 async function createPost({ authorId, data }) {
@@ -746,6 +766,6 @@ module.exports = {
   toggleLike, toggleSave, toggleHide, clearSaved, votePoll, retractPollVote, voteDebate, retractDebateVote, loadOr404, canWrite,
   reactToPost, unreactPost, reactionState, sharePost,
   listManagers, addManager, updateManagerRole, removeManager, canManagePage,
-  pageAccountId, isPageManager,
+  pageAccountId, isPageManager, pageManagerIds, notifyPageManagers,
   getPageSettings, savePageSettings,
 };

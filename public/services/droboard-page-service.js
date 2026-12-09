@@ -1085,7 +1085,14 @@ async function init(){
     initSpotlight();
     initCollections();
     renderPageStats();
-    paintPageNotifCount();
+    // The page inbox is for managers only — normal visitors never see it.
+    (async function(){
+      let isMgr = false;
+      try { isMgr = !!(await global.DroboardPageData.canCurrentManage('post')); } catch(e){}
+      const nb = document.getElementById('notifBtn');
+      if (nb) nb.style.display = isMgr ? '' : 'none';
+      if (isMgr) paintPageNotifCount();
+    })();
     const wf=document.getElementById('statWritersFeatured'); if(wf) wf.textContent = (function(){ const ids=new Set(); POSTS.forEach(function(p){ if(p.type==='shoutout'&&p.shoutout&&p.shoutout.id) ids.add(p.shoutout.id); }); return ids.size; })();
     const sp=document.getElementById('statPosts'); if(sp) sp.textContent=fmtN(feedTotal);
     const lm=document.getElementById('loadMoreBtn'); if(lm) lm.addEventListener('click', loadMore);    paintLoadMoreBtn();

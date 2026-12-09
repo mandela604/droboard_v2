@@ -315,7 +315,19 @@
     const q = new URLSearchParams(location.search);
     pageOnly = q.get('scope') === 'page';
     if (pageOnly) {
-      const head = document.querySelector('.page-head h1, #pageTitle');
+      let allowed = false;
+      try {
+        const r = await fetch('/api/page/me/manager', { credentials: 'include' });
+        if (r.ok) allowed = !!(await r.json()).canPost;
+      } catch (e) {}
+      if (!allowed) {
+        const feed = document.getElementById('feed');
+        if (feed) feed.innerHTML = '<div class="empty">Page notifications are visible to @droboard managers only.</div>';
+        const sub = document.getElementById('pageSub');
+        if (sub) sub.textContent = '';
+        return;
+      }
+      const head = document.querySelector('.page-head h1, #pageTitle, .page-title');
       if (head) head.textContent = '@droboard notifications';
     }
     const wanted = q.get('role');

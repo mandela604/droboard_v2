@@ -174,7 +174,7 @@ a{color:inherit;text-decoration:none}
       <div class="page-actions">
         <button class="pg-follow" id="followBtn"><i class="fas fa-plus"></i> Follow</button>
         <div class="pg-icon-btn" id="droboardStatsBtn" title="Page stats (staff)" style="display:none" onclick="location.href='insights.html?surface=droboard'"><i class="fas fa-chart-simple"></i></div>
-        <button class="dro-icon-btn" id="notifBtn" title="Notifications" aria-label="Notifications" onclick="location.href='notifications.html?scope=page'"><i class="fas fa-bell"></i><span class="dro-icon-btn__badge" id="pageNotifCount" style="display:none">0</span></button>
+        <button class="dro-icon-btn" id="notifBtn" title="Notifications" aria-label="Notifications" style="display:none" onclick="location.href='notifications.html?scope=page'"><i class="fas fa-bell"></i><span class="dro-icon-btn__badge" id="pageNotifCount" style="display:none">0</span></button>
         <div class="pg-icon-btn" onclick="DroboardOfficial.sharePage()" title="Share page"><i class="fas fa-share-nodes"></i></div>
       </div>
       <div class="page-bio" id="pageBio">The official Droboard account. Announcements, writer shoutouts, live debates and the best story picks from across the platform — straight from the team that builds it. 📤</div>
@@ -265,7 +265,7 @@ a{color:inherit;text-decoration:none}
 <script src="../shared/ui-helpers.js?v=2"></script>
 <script src="../shared/insights-tracker.js?v=3"></script>
 <!-- Call-and-render: service + controller (no inline data) -->
-<script src="../services/droboard-page-service.js?v=27"></script>
+<script src="../services/droboard-page-service.js?v=28"></script>
 <script>DroboardOfficial.init(); InsightsTracker.hit('droboard');</script>
 <script src="../shared/theme-chrome.js"></script>
 </body>
