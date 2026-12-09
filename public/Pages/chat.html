@@ -195,8 +195,8 @@ button{font-family:inherit;cursor:pointer}
 .msg-quote-text{color:var(--tx-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .msg-row.out .msg-quote-text{color:rgba(255,255,255,.9)}
 .msg-quote-img{font-size:10px;color:var(--tx-faint);margin-bottom:2px}
-.msg-time{font-size:9.5px;color:var(--tx-faint);margin-top:4px;display:block}
-.msg-row.out .msg-time{color:rgba(255,255,255,.6);text-align:right}
+.msg-time{font-size:11px;font-weight:600;color:var(--tx-muted);margin-top:4px;display:block}
+.msg-row.out .msg-time{color:var(--tx-muted);text-align:right}
 .msg-edited{
   font-size:9.5px;color:var(--tx-faint);font-style:italic;margin-top:1px;display:block;
 }
@@ -427,7 +427,7 @@ button{font-family:inherit;cursor:pointer}
 <input type="file" id="fileInput" accept="image/*" style="display:none"/>
 
 <script src="../services/auth-session.js?v=4"></script>
-<script src="../services/chat-service.js?v=3"></script>
+<script src="../services/chat-service.js?v=4"></script>
 <script src="../shared/theme-chrome.js"></script>
 </body>
 </html>

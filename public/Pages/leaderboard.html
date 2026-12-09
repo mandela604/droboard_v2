@@ -43,6 +43,8 @@ body{display:flex;justify-content:center}
 .pod.p1 .pod-av{border-color:var(--gold,#f59e0b);width:60px;height:60px}
 .pod-medal{font-size:18px}
 .pod-name{font-size:11px;font-weight:800;color:var(--tx-high);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-profile-link{color:inherit;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.lb-profile-link:hover,.lb-profile-link:active{color:var(--acc);text-decoration:underline}
 .pod-pts{font-size:12px;font-weight:800;color:var(--gold,#f59e0b);margin-top:2px}
 .rows{padding:10px 14px 0;display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;gap:10px;background:var(--l1);border:1px solid var(--bd);border-radius:12px;padding:9px 12px}
@@ -155,6 +157,17 @@ body{display:flex;justify-content:center}
   var ROWS_STEP = 20;
   var ROWS_SHOWN = ROWS_STEP;
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function escAttr(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function profileHref(e) {
+    var h = String((e && e.handle) || '').replace(/^@/, '').trim();
+    if (!h || h === 'reader') return '';
+    if (h.toLowerCase() === 'droboard') return 'droboard-page.html';
+    return 'profile.html?u=' + encodeURIComponent(h);
+  }
+  function nameLink(e, text) {
+    var href = profileHref(e);
+    return href ? '<a class="lb-profile-link" href="' + escAttr(href) + '">' + text + '</a>' : text;
+  }
   function toast(m) {
     var t = document.getElementById('toast');
     t.textContent = m; t.classList.add('show');
@@ -183,7 +196,7 @@ body{display:flex;justify-content:center}
       var cls = e.rank === 1 ? 'p1' : (e.rank === 2 ? 'p2' : 'p3');
       return '<div class="pod ' + cls + '"' + (isChamp(e) ? ' style="box-shadow:0 0 0 2px var(--gold,#f59e0b)"' : '') + '>' +
         '<div class="pod-medal">' + medal(e.rank - 1) + '</div>' + av(e, 'pod-av') +
-        '<div class="pod-name">' + esc(e.name) + (e.isMe ? ' · you' : '') + (isChamp(e) ? ' 👑' : '') + '</div>' +
+        '<div class="pod-name">' + nameLink(e, esc(e.name) + (e.isMe ? ' · you' : '') + (isChamp(e) ? ' 👑' : '')) + '</div>' +
         '<div class="pod-pts">' + (e.points || 0).toLocaleString() + ' pts</div></div>';
     }).join('');
     var max = Math.max.apply(null, b.entries.map(function (e) { return e.points || 0; }).concat([1]));
@@ -196,7 +209,7 @@ body{display:flex;justify-content:center}
       host.innerHTML = rest.slice(0, ROWS_SHOWN).map(function (e) {
         return '<div class="row' + (e.isMe ? ' me' : '') + '" data-rank="' + e.rank + '"' + (isChamp(e) ? ' style="border-color:var(--gold,#f59e0b)"' : '') + '>' +
           '<div class="row-rank">' + e.rank + '</div>' + av(e, 'row-av') +
-          '<div class="row-body"><div class="row-name">' + esc(e.name) + (e.isMe ? ' · you' : '') + (isChamp(e) ? ' 👑' : '') + '</div>' +
+          '<div class="row-body"><div class="row-name">' + nameLink(e, esc(e.name) + (e.isMe ? ' · you' : '') + (isChamp(e) ? ' 👑' : '')) + '</div>' +
           '<div class="row-bar"><div class="row-fill" style="width:' + Math.max(4, Math.round((e.points || 0) / max * 100)) + '%"></div></div></div>' +
           '<div class="row-pts"><b>' + (e.points || 0).toLocaleString() + '</b><span>' + (e.gap ? '+' + e.gap + ' to pass' : 'leader') + '</span></div></div>';
       }).join('');
@@ -241,7 +254,7 @@ body{display:flex;justify-content:center}
     document.getElementById('myPtsLbl').textContent = (mine.points || 0).toLocaleString() + ' pts';
     document.getElementById('meRow').innerHTML =
       '<div class="row-rank">#' + mine.rank + '</div>' + av(mine, 'row-av') +
-      '<div class="row-body"><div class="row-name">' + esc(mine.name) + ' · you</div>' +
+      '<div class="row-body"><div class="row-name">' + nameLink(mine, esc(mine.name) + ' · you') + '</div>' +
       '<div class="row-bar"><div class="row-fill" style="width:' + Math.max(4, Math.round((mine.points || 0) / max * 100)) + '%"></div></div></div>' +
       '<div class="row-pts"><b>' + (mine.points || 0).toLocaleString() + '</b><span>' + (mine.rank > 1 ? '+' + mine.gap + ' to #' + (mine.rank - 1) : 'leader') + '</span></div>';
   }

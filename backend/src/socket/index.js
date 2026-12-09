@@ -9,6 +9,22 @@ let io = null;
 // userId -> how many live sockets that user holds. A phone plus a laptop is one
 // online person, so presence counts connections, not sockets.
 const connections = new Map();
+const lastSeen = new Map();
+
+function lastSeenFor(userId) {
+  return lastSeen.get(String(userId)) || null;
+}
+
+function touchSeen(userId, when) {
+  const d = when instanceof Date ? when : new Date(when);
+  if (isNaN(d.getTime())) return null;
+  lastSeen.set(String(userId), d);
+  try {
+    const { User } = require('../models/user.model');
+    User.updateOne({ id: String(userId) }, { $set: { lastSeenAt: d } }).exec().catch(() => {});
+  } catch (e) {}
+  return d;
+}
 
 function isOnline(userId) {
   return connections.has(String(userId));
@@ -41,7 +57,7 @@ function init(httpServer) {
     const wasOnline = connections.has(uid);
     connections.set(uid, (connections.get(uid) || 0) + 1);
     // Everyone else watching this user flips them green once, not per device.
-    if (!wasOnline) io.emit('presence', { userId: uid, online: true });
+    if (!wasOnline) io.emit('presence', { userId: uid, online: true, lastSeenAt: new Date().toISOString() });
     socket.join('user:' + uid);
     socket.on('join', (room) => {
       // only conversation rooms the user belongs to (checked on use)
@@ -51,7 +67,10 @@ function init(httpServer) {
       const left = (connections.get(uid) || 1) - 1;
       if (left > 0) connections.set(uid, left);
       else connections.delete(uid);
-      if (left <= 0) io.emit('presence', { userId: uid, online: false });
+      if (left <= 0) {
+        const seenAt = touchSeen(uid, new Date());
+        io.emit('presence', { userId: uid, online: false, lastSeenAt: seenAt ? seenAt.toISOString() : null });
+      }
     });
   });
 
@@ -63,4 +82,4 @@ function emitToUser(userId, event, payload) {
   if (io) io.to('user:' + userId).emit(event, payload);
 }
 
-module.exports = { init, getIo, emitToUser, isOnline, onlineIds };
+module.exports = { init, getIo, emitToUser, isOnline, onlineIds, lastSeenFor, touchSeen };

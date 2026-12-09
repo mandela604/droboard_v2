@@ -8,7 +8,7 @@ const { User } = require('../models/user.model');
 const { validateMediaUrl } = require('./media.service');
 const { userRefFilter } = require('./user-ref');
 const { roleLabelFor } = require('./role-labels');
-const { isOnline } = require('../socket');
+const { isOnline, lastSeenFor } = require('../socket');
 
 function err(msg, status) { const e = new Error(msg); e.status = status; throw e; }
 
@@ -30,7 +30,7 @@ async function loadUsers(ids) {
   const uniq = [...new Set((ids || []).map(String).filter(Boolean))];
   if (!uniq.length) return {};
   const users = await User.find(userRefFilter(uniq))
-    .select('id username fullName avatar emailVerified roles primaryRole').lean().catch(() => []);
+    .select('id username fullName avatar emailVerified roles primaryRole lastSeenAt lastLoginAt').lean().catch(() => []);
   const byId = {};
   (users || []).forEach(u => {
     const key = String(u.id || u._id || '');
@@ -40,13 +40,20 @@ async function loadUsers(ids) {
 }
 
 function peerShape(u) {
-  if (!u) return { id: '', handle: '', name: 'User', avatar: '', verified: false, role: 'Reader', online: false };
+  if (!u) return { id: '', handle: '', name: 'User', avatar: '', verified: false, role: 'Reader', online: false, lastSeenAt: null };
+  const uid = String(u.id || u._id || '');
+  const online = isOnline(uid);
+  const candidates = [u.lastSeenAt, lastSeenFor(uid), online ? new Date() : null, u.lastLoginAt]
+    .map(d => d ? new Date(d).getTime() : NaN)
+    .filter(Number.isFinite);
+  const seenAt = candidates.length ? new Date(Math.max(...candidates)) : null;
   return {
-    id: String(u.id || u._id || ''), handle: u.username || '',
+    id: uid, handle: u.username || '',
     name: u.fullName || u.username || 'User', avatar: u.avatar || '',
     verified: false,
     role: roleLabelFor(u),
-    online: isOnline(String(u.id || u._id || '')),
+    online,
+    lastSeenAt: seenAt ? seenAt.toISOString() : null,
   };
 }
 
@@ -100,7 +107,7 @@ async function listConversations({ userId }) {
 async function openOrCreate({ userId, peerId }) {
   const pid = String(peerId);
   if (pid === String(userId)) err('invalid_peer', 400);
-  const peer = await User.findOne({ id: pid }).select('id username fullName avatar emailVerified roles primaryRole').lean();
+  const peer = await User.findOne({ id: pid }).select('id username fullName avatar emailVerified roles primaryRole lastSeenAt lastLoginAt').lean();
   if (!peer) err('peer_not_found', 404);
   let conv = await Conversation.findOne({ participants: { $all: [String(userId), pid], $size: 2 } }).lean();
   if (!conv) {

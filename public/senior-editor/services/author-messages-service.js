@@ -46,6 +46,13 @@ function mapConversation(c) {
     via: c.via || null,
   };
 }
+function fmtClock(v) {
+  var d = v instanceof Date ? v : new Date(v);
+  if (isNaN(d.getTime())) return '';
+  var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return h + ':' + (m < 10 ? '0' : '') + m + ap;
+}
 function mapMessage(m) {
   return {
     mid: String(m.mid),
@@ -53,6 +60,7 @@ function mapMessage(m) {
     text: m.text || '',
     file: m.file || null,
     time: m.time || '',
+    createdAt: m.createdAt || null,
     edited: !!m.edited,
   };
 }
@@ -88,6 +96,7 @@ async function persistMessage(conv, msg) {
   if (msg.file && msg.file.url) payload.image = msg.file.url;
   var r = await callBackend('/author-messages/' + encodeURIComponent(conv.id) + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   if (r && r.id) msg.mid = String(r.id);
+  if (r && r.createdAt) msg.createdAt = r.createdAt;
   conv.messages.push(msg);
   conv.time = 'Just now';
   conv.preview = (msg.text || (msg.file ? 'Image' : '')).slice(0, 140);
@@ -174,7 +183,7 @@ function renderThread(){
   var messagesHtml=conv.messages.map(function(m){
     var isOut=m.from===PERSPECTIVE;
     var senderName=isOut?'You':conv.name;
-    var bodyHtml='<div class="msg-meta"><span class="msg-meta-name">'+senderName+'</span><span>'+m.time+'</span>'+(m.edited?'<span class="msg-edited" style="display:inline">Edited</span>':'')+'</div>';
+    var bodyHtml='<div class="msg-meta"><span class="msg-meta-name">'+senderName+'</span><span>'+(fmtClock(m.createdAt)||m.time)+'</span>'+(m.edited?'<span class="msg-edited" style="display:inline">Edited</span>':'')+'</div>';
     if(m.replyTo){
       var ref=conv.messages.find(function(r){return String(r.mid)===String(m.replyTo)});
       if(ref){
@@ -209,7 +218,7 @@ function renderThread(){
   var send=async function(){
     var text=input.value.trim();
     if(!text&&!pendingFile)return;
-    var msg={mid:String(Date.now()),from:PERSPECTIVE,time:'Just now'};
+    var msg={mid:String(Date.now()),from:PERSPECTIVE,time:'Just now',createdAt:new Date().toISOString()};
     if(text)msg.text=text;
     if(pendingFile){
       if(!pendingFile.isImage){ toast('Only image attachments can be sent right now'); return; }
@@ -234,6 +243,7 @@ function renderThread(){
           activeConvId=newId;
           conv.isNew=false;
           if(created.id) msg.mid=String(created.id);
+          if(created.createdAt) msg.createdAt=created.createdAt;
           conv.messages.push(msg);
           conv.time='Just now';
           conv.preview=(msg.text||(msg.file?'Image':'')).slice(0,140);

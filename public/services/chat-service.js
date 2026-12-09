@@ -33,9 +33,29 @@
   function asDate(v) { var d = v instanceof Date ? v : new Date(v); return isNaN(d.getTime()) ? new Date() : d; }
   function fmtTime(d) {
     d = asDate(d);
-    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM';
+    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
-    return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+    return h + ':' + (m < 10 ? '0' : '') + m + ap;
+  }
+  function parseOptionalDate(v) {
+    if (!v) return null;
+    var d = v instanceof Date ? v : new Date(v);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmtLastSeen(v) {
+    var d = parseOptionalDate(v);
+    if (!d) return '';
+    var now = new Date();
+    var startOfDay = function (x) { var y = new Date(x); y.setHours(0, 0, 0, 0); return y.getTime(); };
+    var diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
+    var when = 'at ' + fmtTime(d);
+    if (diffDays === 0) return 'Last seen today ' + when;
+    if (diffDays === 1) return 'Last seen yesterday ' + when;
+    if (diffDays > 1 && diffDays < 7) {
+      var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      return 'Last seen ' + days[d.getDay()] + ' ' + when;
+    }
+    return 'Last seen ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + when;
   }
   function fmtShort(d) {
     d = asDate(d);
@@ -76,6 +96,7 @@
         name: (row.peer || {}).name || 'User', avatar: (row.peer || {}).avatar || '',
         verified: !!(row.peer || {}).verified, role: (row.peer || {}).role || 'Reader',
         online: !!(row.peer || {}).online,
+        lastSeenAt: parseOptionalDate((row.peer || {}).lastSeenAt),
       },
       preview: row.preview || '', unread: row.unread || 0, updatedAt: asDate(row.updatedAt),
       status: row.status || 'open',
@@ -153,10 +174,11 @@
     list.innerHTML = items.map(function (t) {
       var preview = t.preview || '';
       if (preview.length > 50) preview = preview.substring(0, 50) + '…';
+      var lastSeen = t.peer.online ? '' : fmtLastSeen(t.peer.lastSeenAt);
       return '<div class="contact-item" data-cid="' + esc(t.id) + '">'
         + '<div class="contact-av-wrap">'
         +   (t.peer.avatar ? '<img class="contact-av" src="' + esc(t.peer.avatar) + '" alt=""/>' : '<div class="contact-av contact-av-initial">' + esc((t.peer.name || '?').charAt(0).toUpperCase()) + '</div>')
-        +   '<div class="contact-online' + (t.peer.online ? '' : ' offline') + '"></div>'
+        +   '<div class="contact-online' + (t.peer.online ? '' : ' offline') + '" title="' + esc(t.peer.online ? 'Online' : (lastSeen || 'Offline')) + '"></div>'
         + '</div>'
         + '<div class="contact-body">'
         +   '<div class="contact-top">'
@@ -165,7 +187,7 @@
         +     '<span class="contact-time">' + esc(fmtShort(t.updatedAt)) + '</span>'
         +   '</div>'
         +   '<div class="contact-bottom">'
-        +     '<span class="contact-role">' + esc(t.peer.role) + '</span>'
+        +     '<span class="contact-role">' + esc(t.peer.online ? t.peer.role : (lastSeen || 'Offline')) + '</span>'
         +     '<span class="contact-preview"> · ' + esc(preview) + '</span>'
         +     (t.unread ? '<span class="contact-badge">' + t.unread + '</span>' : '')
         +   '</div>'
@@ -225,7 +247,7 @@
     var dot = document.querySelector('#edStatus .dot');
     if (dot) dot.className = 'dot' + (p.online ? '' : ' offline');
     var txt = document.getElementById('edStatusText');
-    if (txt) txt.textContent = p.online ? 'Online' : 'Offline';
+    if (txt) txt.textContent = p.online ? 'Online' : (fmtLastSeen(p.lastSeenAt) || 'Offline');
   }
 
   function closeChat() {
@@ -544,7 +566,14 @@
     socket.on('presence', function (p) {
       if (!p || !p.userId) return;
       var hit = false;
-      THREADS.forEach(function (t) { if (t.peer.id === String(p.userId)) { t.peer.online = !!p.online; hit = true; } });
+      THREADS.forEach(function (t) {
+        if (t.peer.id !== String(p.userId)) return;
+        t.peer.online = !!p.online;
+        var seen = parseOptionalDate(p.lastSeenAt);
+        if (seen) t.peer.lastSeenAt = seen;
+        else if (!p.online) t.peer.lastSeenAt = new Date();
+        hit = true;
+      });
       if (!hit) return;
       if (activeThread && activeThread.peer.id === String(p.userId)) paintThreadHead(activeThread);
       renderContacts(currentFilter());

@@ -49,6 +49,7 @@ const userSchema = new mongoose.Schema({
   failedLoginCount: { type: Number, default: 0 },
   lockedUntil: { type: Date, default: null },
   lastLoginAt: { type: Date, default: null },
+  lastSeenAt: { type: Date, default: null },
   lastLoginIp: { type: String, default: '' },
   // referrals
   referralCode: { type: String, unique: true, sparse: true, index: true },
