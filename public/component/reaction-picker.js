@@ -88,10 +88,11 @@
     .drp-like{display:contents}
     .drp-like-count{font-size:11px;font-weight:600}
 
-    .drp-top3{display:flex;align-items:center;margin-right:1px}
+    .drp-top3{display:flex;align-items:center;margin-right:1px;cursor:pointer;padding:2px 1px;border-radius:8px}
+    .drp-top3:active{background:rgba(255,255,255,.06)}
     .drp-top3-emoji{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:transparent;border:1.5px solid transparent;font-size:9px;line-height:1;margin-left:-6px;box-shadow:0 0 0 0 rgba(0,0,0,0)}
     .drp-top3-emoji:first-child{margin-left:0}
-    .drp-top{display:inline-flex;align-items:center}
+    .drp-top{display:inline-flex;align-items:center;cursor:pointer}
     .drp-top-emoji{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:transparent;border:1.5px solid transparent;font-size:9px;line-height:1;margin-left:-6px}
     .drp-top-emoji:first-child{margin-left:0}
 
@@ -183,6 +184,48 @@
   }
   function _getState(id) { const r = _resolve(id); return r ? r.state : null; }
   function _topRowModeFor(id) { const r = _resolve(id); return (r && r.hooks.topRow) || 'inline'; }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // "Who reacted" sheet — one reusable bottom sheet for every surface.
+  // Each binding may declare what its ids point at (post / comment / story /
+  // chapter); the sheet is lazy-loaded the first time a summary is tapped.
+  // ══════════════════════════════════════════════════════════════════════
+  function _reactorTarget(id) {
+    const r = _resolve(id);
+    const h = (r && r.hooks) || {};
+    let type = h.reactorsTargetType || 'post';
+    if (typeof type === 'function') {
+      try { type = type(id) || 'post'; } catch (e) { type = 'post'; }
+    }
+    let targetId = id;
+    if (typeof h.reactorsTargetId === 'function') {
+      try { targetId = h.reactorsTargetId(id) || id; } catch (e) {}
+    }
+    return { targetType: type, targetId: targetId };
+  }
+  let _sheetLoading = false;
+  function _openReactors(id) {
+    if (!id) return;
+    const open = () => {
+      if (window.DroboardReactorsSheet && window.DroboardReactorsSheet.open) {
+        window.DroboardReactorsSheet.open(_reactorTarget(id));
+      }
+    };
+    if (window.DroboardReactorsSheet) { open(); return; }
+    if (_sheetLoading) return;
+    _sheetLoading = true;
+    const s = document.createElement('script');
+    s.src = '/component/reactors-sheet.js';
+    s.async = true;
+    s.onload = () => { _sheetLoading = false; open(); };
+    s.onerror = () => {
+      _sheetLoading = false;
+      try {
+        if (window.DroboardToast) DroboardToast.show('Could not load reactions. Try again.');
+      } catch (e) {}
+    };
+    document.head.appendChild(s);
+  }
 
   // ══════════════════════════════════════════════════════════════════════
   // Render
@@ -368,6 +411,18 @@
     root.addEventListener('pointercancel', () => clearTimeout(holdTimer));
 
     root.addEventListener('click', (e) => {
+      // Tapping the stacked emoji chips opens the "who reacted" sheet. This
+      // check comes first so the same tap cannot also toggle Love.
+      const summary = e.target.closest('.drp-top3, [data-drp-top]');
+      if (summary) {
+        e.preventDefault();
+        e.stopPropagation();
+        const host = summary.closest('[data-drp-id]');
+        const sid = (host && host.dataset.drpId) || summary.getAttribute('data-drp-top') || '';
+        if (sid) _openReactors(sid);
+        hideAllPopups();
+        return;
+      }
       const btn = e.target.closest('.drp-btn');
       if (btn) {
         e.stopPropagation();

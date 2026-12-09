@@ -520,6 +520,7 @@
       // attachCounters — picker owns all toggle math (love/switch/deselect,
       // total-preserving). Host only seeds initial counts + persists.
       DroboardReactionPicker.attachCounters(document.getElementById('opMount'), {
+        reactorsTargetType: () => (POST && POST._kind === 'post') ? 'post' : 'discussion',
         getCounts: (id) => {
           if (!POST || String(id) !== String(POST.id)) return null;
           // Both posts and discussions now use full reaction buckets from backend

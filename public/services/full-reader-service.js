@@ -168,6 +168,8 @@
     Object.keys(rxState.counts || {}).forEach(k => { seed[k] = rxState.counts[k] || 0; });
 
     DroboardReactionPicker.attachCounters(phoneEl, {
+      reactorsTargetType: "story",
+      reactorsTargetId: (id) => String(id).replace(/^story-/, ""),
       getCounts: (id) => String(id) === sid ? seed : null,
       save: (_id, state) => {
         const base = "/api/books/" + encodeURIComponent(currentStoryId) + "/reaction";

@@ -97,6 +97,7 @@ async function main() {
   app.use('/api/categories', require('./routes/categories.routes'));
   app.use('/api/collections', require('./routes/collections.routes'));
   app.use('/api/posts', require('./routes/posts.routes'));
+  app.use('/api/reactions', require('./routes/reactions.routes'));
   // Generic share: { contentId, contentType, channel } → server resolves the
   // document and increments its persisted counter. Mounted before the catch-all
   // /api router so it always wins.

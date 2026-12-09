@@ -577,6 +577,8 @@
     
     // Bind reaction-picker at page level for bridge story
     window.DroboardReactionPicker.attach(document.body, {
+      reactorsTargetType: 'story',
+      reactorsTargetId: (id) => String(id).replace(/^story-/, ''),
       getState(id) {
         if (!String(id).startsWith('story-')) return null;
         if (String(id) !== 'story-' + STORY_ID) return null;

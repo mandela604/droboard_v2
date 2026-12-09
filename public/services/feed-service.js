@@ -75,6 +75,44 @@
     });
   }
 
+  /* ── Empty states — the Following tab never lies about having posts ── */
+  const EMPTY_DEFAULT = {
+    icon: '📭',
+    title: 'Your feed is empty',
+    sub: 'Follow some writers or join communities to see posts here.',
+  };
+  function setEmptyCopy(copy) {
+    const icon = document.querySelector('#emptyState .icon');
+    const title = document.getElementById('emptyTitle');
+    const sub = document.getElementById('emptySub');
+    if (icon) icon.textContent = copy.icon;
+    if (title) title.textContent = copy.title;
+    if (sub) sub.textContent = copy.sub;
+  }
+  function followingEmptyCopy() {
+    let signedIn = false;
+    try { signedIn = !!(window.AuthSession && AuthSession.isSignedIn && AuthSession.isSignedIn()); } catch (e) {}
+    if (!signedIn) {
+      return {
+        icon: '🔐',
+        title: 'Sign in to see who you follow',
+        sub: 'Log in, follow a few writers, then come back to this tab.',
+      };
+    }
+    if (!FOLLOWING.size) {
+      return {
+        icon: '👥',
+        title: "You're not following anyone yet",
+        sub: 'Follow writers and readers from their profile or a post — their new posts will show up here.',
+      };
+    }
+    return {
+      icon: '🌱',
+      title: 'Nothing new from people you follow',
+      sub: 'The writers you follow have not posted yet. Check the All tab meanwhile.',
+    };
+  }
+
   /* ── Hamburger sort/filter — actually re-orders the rendered feed ── */
   function applySort(scroll) {
     /* deadlines are enforced at render time — idempotent, so a poll that
@@ -86,9 +124,7 @@
     } else if (FEED_SORT === 'trending') {
       organic.sort((a, b) => ((b.comments || 0) - (a.comments || 0)) || ((b.likes || 0) - (a.likes || 0)));
     } else if (FEED_SORT === 'following') {
-      const keep = organic.filter(p => p.type !== 'sponsored' && isFollowing(p.name));
-      if (!keep.length) toast('You are not following anyone yet — showing everything');
-      else organic = keep;
+      organic = organic.filter(p => p.type !== 'sponsored' && isFollowing(p.name));
     } else if (FEED_SORT === 'debates') {
       organic = organic.filter(p => p.type === 'debate');
     }
@@ -98,7 +134,11 @@
     FEED_POSTS = interleaveAds(organic, AD_POOLS, AD_GAP);
     if (window.DroboardPostCard) DroboardPostCard.setPosts(FEED_POSTS);
     const empty = document.getElementById('emptyState');
-    if (empty) empty.style.display = FEED_POSTS.length ? 'none' : 'block';
+    if (empty) {
+      const show = !FEED_POSTS.length;
+      empty.style.display = show ? 'block' : 'none';
+      setEmptyCopy(show && FEED_SORT === 'following' ? followingEmptyCopy() : EMPTY_DEFAULT);
+    }
     if (scroll !== false) { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
   }
 

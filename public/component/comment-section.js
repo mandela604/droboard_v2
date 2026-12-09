@@ -478,6 +478,8 @@
     window.__dcsRPBound = true;
     window.__dcsRPRegistry = window.__dcsRPRegistry || {};
     window.DroboardReactionPicker.attach(document.body, {
+      reactorsTargetType: 'comment',
+      reactorsTargetId: (key) => String(key).split('::').pop(),
       getState(key) {
         const entry = window.__dcsRPRegistry[key];
         if (!entry) return null; // unknown key: let other picker bindings claim it
