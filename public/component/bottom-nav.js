@@ -85,7 +85,7 @@
       --bn-inactive:#9793a8;
       --bn-shadow:rgba(0,0,0,.06);
 
-      position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:50%;transform:translateX(-50%);will-change:transform; /* promote layer at load so it is painted before scroll (Android white-smear fix) */
+      position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:50%;transform:translateX(-50%);
       width:calc(100% - 40px);max-width:420px;z-index:100;
       background:var(--bn-bg); /* solid on purpose: backdrop blur repaints as a white smear over scrolling content on Android Chrome (feed-only symptom) */
       border:1px solid var(--bn-border);border-radius:28px;
