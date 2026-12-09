@@ -349,8 +349,38 @@ function toCard(p, author, viewerId, userRx) {
 }
 
 // Docs (lean or hydrated) + one viewer → the shapes the card consumes.
+// Shoutout numbers are a point-in-time snapshot in the post. Refresh them on
+// every read from the current user/book data, once per distinct person, and
+// REPLACE the nested object (a shallow mutation would edit the source doc).
+async function freshShoutouts(list) {
+  const pending = new Map();
+  for (const p of list) {
+    if (!p || p.type !== 'shoutout' || !p.shoutout) continue;
+    const key = String(p.shoutout.userId || p.shoutout.id || p.shoutout.handle || '').replace(/^@/, '');
+    if (key && !pending.has(key)) pending.set(key, hydrateShoutout({ userId: key }));
+  }
+  if (!pending.size) return list;
+  const live = new Map();
+  await Promise.all([...pending].map(async ([k, pr]) => {
+    try { live.set(k, await pr); } catch (e) { /* keep stored snapshot */ }
+  }));
+  return list.map(p => {
+    if (!p || p.type !== 'shoutout' || !p.shoutout) return p;
+    const key = String(p.shoutout.userId || p.shoutout.id || p.shoutout.handle || '').replace(/^@/, '');
+    const f = live.get(key);
+    if (!f) return p;
+    return Object.assign({}, p, {
+      shoutout: Object.assign({}, p.shoutout, f, {
+        following: p.shoutout.following,
+        tagline: p.shoutout.tagline || f.tagline,
+        streak: p.shoutout.streak,
+      }),
+    });
+  });
+}
+
 async function shape(docs, viewerId) {
-  const list = docs.map(d => (d && typeof d.toJSON === 'function' ? d.toJSON() : d));
+  const list = await freshShoutouts(docs.map(d => (d && typeof d.toJSON === 'function' ? d.toJSON() : d)));
   const [am, rx] = await Promise.all([
     authorCards(list.map(p => p.authorId)),
     viewerRx(list.map(p => String(p.id)), viewerId),
