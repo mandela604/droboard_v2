@@ -1084,12 +1084,16 @@ async function init(){
     initSpotlight();
     initCollections();
     renderPageStats();
-    // The page inbox is for managers only — normal visitors never see it.
+    // The page inbox + top ⋯ menu (stats/settings) are for managers only —
+    // normal visitors never see either. The ⋯ button also starts hidden in
+    // the HTML so it can't flash before this check resolves.
     (async function(){
       let isMgr = false;
       try { isMgr = !!(await global.DroboardPageData.canCurrentManage('post')); } catch(e){}
       const nb = document.getElementById('notifBtn');
       if (nb) nb.style.display = isMgr ? '' : 'none';
+      const pmb = document.getElementById('pageMenuBtn');
+      if (pmb) pmb.style.display = isMgr ? '' : 'none';
       if (isMgr) paintPageNotifCount();
     })();
     const wf=document.getElementById('statWritersFeatured'); if(wf) wf.textContent = (function(){ const ids=new Set(); POSTS.forEach(function(p){ if(p.type==='shoutout'&&p.shoutout&&p.shoutout.id) ids.add(p.shoutout.id); }); return ids.size; })();

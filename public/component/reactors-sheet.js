@@ -8,12 +8,13 @@
  * Layout:
  *
  *   Reactions                                     3.3k  ✕
- *   [❤️ 2.5k] [🔥 800] [😭 1]   ← ONE horizontal line, icon + count only
- *   ─────────────────────────
- *   👤 Lee @lee
- *   👤 Divine Ofuedje @queen_deedee   ← names for the tapped icon
+ *   [👥 All 3.3k] [❤️ 2.5k] [🔥 800] [😭 1]  ← ONE horizontal line: icon + count
+ *   ─────────────────────────────────────
+ *   👤 Lee                                ← name…
+ *      @lee                               ← …then username below it
  *   [ Load more ]
  *
+ * "All" is the default tab and lists every reactor (mixed, newest first).
  * Tapping an icon chip swaps the list to everyone with that reaction.
  * Names load 50 at a time ("Load more"), so a post with 10k reactors
  * stays instant — only what's been scrolled to is ever in the DOM.
@@ -69,8 +70,8 @@
     '.rxs-av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--l2,#f1f1f1)}',
     '.rxs-av-i{display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:var(--tx-muted,#666)}',
     '.rxs-meta{flex:1;min-width:0}',
-    '.rxs-name{font-size:13px;font-weight:700;color:var(--tx-high,#161616);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.rxs-handle{font-size:11px;color:var(--tx-muted,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.rxs-name{display:block;font-size:13px;font-weight:700;color:var(--tx-high,#161616);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.rxs-handle{display:block;font-size:11px;color:var(--tx-muted,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}',
     '.rxs-more{display:flex;justify-content:center;padding:14px 16px 4px}',
     '.rxs-more-btn{padding:9px 22px;border-radius:999px;border:1px solid var(--bd,rgba(0,0,0,.14));background:transparent;color:var(--tx-high,#161616);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit}',
     '.rxs-more-btn:active{transform:scale(.96)}',
@@ -239,9 +240,10 @@
       state.loading = true;
       var myGen = _gen;
       state.loadingGen = myGen;
+      // rid='' is the All tab: no rid param → backend returns every reactor.
       var url = '/api/reactions?targetType=' + encodeURIComponent(targetType) +
         '&targetId=' + encodeURIComponent(targetId) +
-        '&rid=' + encodeURIComponent(rid) +
+        (rid ? '&rid=' + encodeURIComponent(rid) : '') +
         '&page=' + page + '&limit=' + PAGE_SIZE;
 
       fetchJson(url)
@@ -250,7 +252,7 @@
           if (!isLive() || myGen !== _gen) return;
           data = data || {};
           state.page = page;
-          state.filteredTotal = Number(data.filteredTotal != null ? data.filteredTotal : (data.counts || {})[rid]) || 0;
+          state.filteredTotal = Number(data.filteredTotal != null ? data.filteredTotal : (rid ? (data.counts || {})[rid] : data.total)) || 0;
           var items = data.items || [];
           state.loaded = replace ? items.length : state.loaded + items.length;
 
@@ -286,7 +288,7 @@
         });
     }
 
-    function paintChips(counts) {
+    function paintChips(counts, total) {
       var rids = Object.keys(counts).filter(function (rid) { return counts[rid] > 0; });
       rids.sort(function (a, b) { return counts[b] - counts[a]; }); // biggest first
       if (!rids.length) {
@@ -295,16 +297,21 @@
         footEl.innerHTML = '';
         return;
       }
-      chipsEl.innerHTML = rids.map(function (rid) {
-        var r = rxOf(rid);
-        var n = counts[rid] || 0;
-        return '<button type="button" class="rxs-chip" data-rid="' + esc(rid) + '" title="' + esc(r.label) + ': ' + full(n) + '">' +
-          '<span>' + r.emoji + '</span><span class="rxs-chip-n">' + fmt(n) + '</span></button>';
-      }).join('');
+      // "All" tab first (data-rid="") — the default view: every reactor.
+      chipsEl.innerHTML =
+        '<button type="button" class="rxs-chip" data-rid="" title="All reactions: ' + full(total) + '">' +
+          '<span>👥</span><span class="rxs-chip-n">' + fmt(total) + '</span></button>' +
+        rids.map(function (rid) {
+          var r = rxOf(rid);
+          var n = counts[rid] || 0;
+          return '<button type="button" class="rxs-chip" data-rid="' + esc(rid) + '" title="' + esc(r.label) + ': ' + full(n) + '">' +
+            '<span>' + r.emoji + '</span><span class="rxs-chip-n">' + fmt(n) + '</span></button>';
+        }).join('');
       chipsEl.querySelectorAll('.rxs-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () { selectChip(chip.getAttribute('data-rid')); });
+        chip.addEventListener('click', function () { selectChip(chip.getAttribute('data-rid') || ''); });
       });
-      var first = (preselect && counts[preselect] > 0) ? preselect : rids[0];
+      // Default = All, unless the caller preselected a specific icon.
+      var first = (preselect && counts[preselect] > 0) ? preselect : '';
       selectChip(first, false);
     }
 
@@ -318,7 +325,7 @@
           data = data || {};
           totalEl.textContent = fmt(data.total || 0);
           totalEl.title = full(data.total || 0);
-          paintChips(data.counts || {});
+          paintChips(data.counts || {}, data.total || 0);
         })
         .catch(function () {
           if (!isLive() || myGen !== _gen) return;
