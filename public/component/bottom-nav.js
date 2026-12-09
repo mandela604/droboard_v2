@@ -79,7 +79,7 @@
   const CSS = `
     .bn-root{
       /* ---- Light theme tokens (default) — from feed.html :root ---- */
-      --bn-bg:rgba(242,242,247,.75);
+      --bn-bg:#f2f2f7;
       --bn-border:rgba(255,255,255,.55);
       --bn-active:#E91E63;
       --bn-inactive:#9793a8;
@@ -87,7 +87,7 @@
 
       position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);left:50%;transform:translateX(-50%);
       width:calc(100% - 40px);max-width:420px;z-index:100;
-      background:var(--bn-bg);backdrop-filter:blur(16px);
+      background:var(--bn-bg); /* solid on purpose: backdrop blur repaints as a white smear over scrolling content on Android Chrome (feed-only symptom) */
       border:1px solid var(--bn-border);border-radius:28px;
       display:flex;justify-content:space-around;
       padding:9px 6px;
@@ -97,7 +97,7 @@
     }
     .bn-root[data-bn-theme="dark"]{
       /* ---- Dark theme tokens — dark glass for dark pages ---- */
-      --bn-bg:rgba(10,10,14,.65);
+      --bn-bg:#0a0a0e;
       --bn-border:rgba(255,255,255,.12);
       --bn-active:#ff0050;
       --bn-inactive:rgba(255,255,255,.55);
