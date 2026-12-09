@@ -1,6 +1,7 @@
 'use strict';
 const { Book } = require('../models/content.model');
 const { validateMediaUrl } = require('./media.service');
+const env = require('../config/env');
 
 function slugify(t) {
   return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80) || 'untitled';
@@ -226,7 +227,9 @@ async function getBookDetail(id, viewerId) {
   // The editor sets freeChapters in the signed contract's pricing; fall back to
   // counting leading free-priced chapters if no pricing doc exists.
   let freeChapters = null;
-  let allowAdUnlock = true; // default: rewarded ads on
+  // Rewarded-ad unlocks follow the platform switch (default off while there is
+  // no ad inventory) and are further narrowed per book by its contract terms.
+  let allowAdUnlock = !!env.rewardedAdsEnabled;
   let adsPerChapter = 1;
   try {
     const { ContractPricing } = require('../models/revenue.model');

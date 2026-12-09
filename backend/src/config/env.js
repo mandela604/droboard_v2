@@ -74,4 +74,10 @@ module.exports = {
     return Number.isFinite(n) && n >= 0 ? n : 0;
   })(),
   adminEmails: (process.env.ADMIN_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+  // Monetisation switches. Both default OFF: a deployment with no ad inventory
+  // must not show a house-ad "rewarded" overlay or a daily check-in that pays
+  // coins. Turn either back on with DAILY_CHECKIN_ENABLED=on or
+  // REWARDED_ADS_ENABLED=on in the environment.
+  dailyCheckinEnabled: /^(1|true|on|yes)$/i.test(String(process.env.DAILY_CHECKIN_ENABLED || '')),
+  rewardedAdsEnabled: /^(1|true|on|yes)$/i.test(String(process.env.REWARDED_ADS_ENABLED || '')),
 };

@@ -1,6 +1,7 @@
 'use strict';
 const { CoinPack, CoinBundle, SubscriptionPlan, Gift, EarnReward } = require('../models/money.model');
 const rules = require('./earn-rules');
+const env = require('../config/env');
 
 const SEED_PACKS = [
   { code: 'pack1', coins: 100, bonusPct: 0, basePriceNGN: 1500, prices: { NGN: '₦1,500', USD: '$10.00', GBP: '£8.99' }, status: 'active' },
@@ -227,7 +228,7 @@ async function catalog() {
     packs: p.map(packOut),
     bundles: b.map(bundleOut),
     gifts: g.map(giftOut),
-    adRewards: a.map(rewardOut).filter(Boolean),
+    adRewards: a.map(rewardOut).filter(r => r && (env.dailyCheckinEnabled || r.type !== 'checkin')),
     subscriptions: subs.filter((x) => x.code !== 'sub-merge'),
     mergeSub: merge || null,
   };
