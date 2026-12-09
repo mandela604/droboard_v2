@@ -334,6 +334,16 @@ function toCard(p, author, viewerId, userRx) {
     reactions: reactionCounts(p),
     userRx: userRx || null,
   });
+  // Story picks saved as type 'repost' with a storyRef but no original embed:
+  // the repost card reads `original` (empty → blank "by @" box), while the
+  // recommendation card reads `storyRef`. Normalize here — the one place
+  // every card-serving list passes through — so feed/page/profile all render
+  // the book card. Genuine reposts (with an original) are untouched.
+  if (c.type === 'repost' && p.storyRef && p.storyRef.title &&
+      !(p.original && (p.original.title || p.original.text || p.original.kind))) {
+    c.type = 'recommendation';
+    if (!c.note && c.text) c.note = c.text;
+  }
   delete c.likedBy; delete c.savedBy; delete c.hiddenBy;
   if (p.poll) {
     const mine = v && (p.poll.votes || []).find(x => String(x.user) === v);

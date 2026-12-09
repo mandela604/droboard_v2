@@ -215,7 +215,7 @@
     if (_sheetLoading) return;
     _sheetLoading = true;
     const s = document.createElement('script');
-    s.src = '/component/reactors-sheet.js';
+    s.src = '/component/reactors-sheet.js?v=3';
     s.async = true;
     s.onload = () => { _sheetLoading = false; open(); };
     s.onerror = () => {

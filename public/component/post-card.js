@@ -725,7 +725,16 @@
         <div style="display:inline-block;background:var(--acc);color:#fff;padding:8px 14px;border-radius:10px;font-size:12px;font-weight:800">${esc(a.cta || 'Learn more')}</div>
       </div>`;
     }
-    const body = (RENDERERS[post.type] || RENDERERS.default)(post);
+    // Story pick saved as 'repost' + storyRef (no original): render it as a
+    // recommendation (storyRef card), like the Droboard page remap — shared
+    // here so feed/profile/library match. View-only copy; the host's post
+    // object (tabs, filters, tap handlers) keeps its original type. The API
+    // also normalizes this in toCard; this covers client-built posts.
+    const view = (post.type === 'repost' && post.storyRef && post.storyRef.title &&
+      !(post.original && (post.original.title || post.original.text || post.original.kind)))
+      ? Object.assign({}, post, { type: 'recommendation', note: post.note || post.text || '' })
+      : post;
+    const body = (RENDERERS[view.type] || RENDERERS.default)(view);
     return `<div class="pcc-post" data-pcc-id="${escAttr(post.id)}">${_head(post)}${body}${_actions(post)}</div>`;
   }
 

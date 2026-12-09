@@ -13,8 +13,9 @@ const { User } = require('../models/user.model');
 function err(msg, status) { const e = new Error(msg); e.status = status; throw e; }
 
 const TARGET_TYPES = ['post', 'comment', 'story', 'chapter', 'discussion'];
+const RIDS = ['love', 'crying', 'angry', 'shocked', 'broken', 'emotional', 'savage', 'sus', 'twist', 'laughing'];
 
-async function people({ targetType, targetId, page, limit }) {
+async function people({ targetType, targetId, page, limit, countsOnly, rid }) {
   const type = String(targetType || '');
   const id = String(targetId || '');
   if (!TARGET_TYPES.includes(type)) err('bad_target', 400);
@@ -23,11 +24,24 @@ async function people({ targetType, targetId, page, limit }) {
   const pg = Math.max(1, parseInt(page, 10) || 1);
   const lim = Math.min(100, Math.max(1, parseInt(limit, 10) || 50));
   const filter = { targetType: type, targetId: id };
+  // Counts-only mode (the reactors sheet): the UI shows one line per
+  // reaction type with its total — no names needed. Skip fetching rows
+  // and user docs entirely, so the cost stays flat whether a post has
+  // 3 reactors or 3 million: one count + one $group into <=10 buckets.
+  const onlyCounts = countsOnly === '1' || countsOnly === 1 || countsOnly === true;
+  // Optional single-reaction filter (the sheet's icon chips): counts/total
+  // always describe ALL reactions; items + filteredTotal describe just the
+  // tapped icon, paginated so 10k reactors load 50 at a time.
+  const onlyRid = RIDS.includes(String(rid || '')) ? String(rid) : '';
+  const itemFilter = onlyRid ? { ...filter, rid: onlyRid } : filter;
 
-  const [total, rows, grouped] = await Promise.all([
+  const [total, filteredTotal, rows, grouped] = await Promise.all([
     Reaction.countDocuments(filter),
-    Reaction.find(filter).sort({ createdAt: -1 }).skip((pg - 1) * lim).limit(lim)
-      .select('userId rid createdAt').lean(),
+    Reaction.countDocuments(itemFilter),
+    onlyCounts
+      ? Promise.resolve([])
+      : Reaction.find(itemFilter).sort({ createdAt: -1 }).skip((pg - 1) * lim).limit(lim)
+        .select('userId rid createdAt').lean(),
     Reaction.aggregate([
       { $match: filter },
       { $group: { _id: '$rid', n: { $sum: 1 } } },
@@ -65,10 +79,13 @@ async function people({ targetType, targetId, page, limit }) {
     targetId: id,
     counts,
     total,
+    filteredTotal,
+    rid: onlyRid || null,
     items,
     page: pg,
     limit: lim,
-    hasMore: pg * lim < total,
+    countsOnly: onlyCounts,
+    hasMore: !onlyCounts && pg * lim < filteredTotal,
   };
 }
 

@@ -458,11 +458,10 @@ function attachPostCard(){
       getCounts: function(id){
         const post = findPostAnywhere(id);
         if (!post) return null; // unknown id → picker stays inert
-        const r = post.reactions || {};
-        return {
-          userRx: post.userRx || null,
-          love: r.love || 0, crying: r.crying || 0, shocked: r.shocked || 0, emotional: r.emotional || 0,
-        };
+        // Spread ALL buckets (like feed-service): whitelisting a subset here
+        // dropped savage/angry/etc from the trigger total (2 shown vs 3 real).
+        const counts = Object.assign({}, post.reactions || {});
+        return Object.assign({ userRx: post.userRx || null }, counts);
       },
       save: function(id, state){
         const post = findPostAnywhere(id);

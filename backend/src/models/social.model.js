@@ -333,6 +333,9 @@ const reactionSchema = new mongoose.Schema({
   rid: { type: String, required: true },
 }, { timestamps: true });
 reactionSchema.index({ userId: 1, targetType: 1, targetId: 1 }, { unique: true });
+// Target-first index so the counts aggregate ($match + $group by rid) is an
+// index-only scan even on posts with thousands of reactors.
+reactionSchema.index({ targetType: 1, targetId: 1, rid: 1 });
 
 // Per-user share log (powers Sharers segment + share analytics).
 // Counters stay denormalized on Post/Collection; this is the per-user trail.

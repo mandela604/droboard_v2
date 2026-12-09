@@ -8,6 +8,8 @@ async function people(req, res) {
     targetId: req.valid.query.targetId,
     page: req.valid.query.page,
     limit: req.valid.query.limit,
+    countsOnly: req.valid.query.countsOnly,
+    rid: req.valid.query.rid,
   }));
 }
 
