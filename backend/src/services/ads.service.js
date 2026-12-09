@@ -165,13 +165,24 @@ async function placements() {
       topPromo: !!r.topPromo, promoSlider: r.promoSlider !== false,
       wordsPerSlot: r.wordsPerSlot || 300, repeat: !!r.repeat,
       paidUnlockAds: !!r.paidUnlockAds,
+      rewardedUnlock: !!r.rewardedUnlock,
     });
   });
   return map;
 }
 
+/* Platform switch for "watch an ad to unlock a paid chapter". It lives on the
+   reader placements in the marketing console (either reader can own it), so no
+   deployment env var is involved: turn it on in Ad Manager when inventory is
+   live, off when it is not. Missing rows/fields mean OFF. */
+async function rewardedUnlockEnabled() {
+  const rows = await AdPlacement.find({ page: { $in: ['fullReader', 'scrollReader'] } })
+    .select('page rewardedUnlock cfg').lean().catch(() => []);
+  return rows.some(r => r.rewardedUnlock === true || !!(r.cfg && r.cfg.rewardedUnlock === true));
+}
+
 const PLACEMENT_RESERVED = new Set(['page', 'slots', 'cfg', 'enabled', 'interval', 'cycle',
-  'format', 'topPromo', 'promoSlider', 'wordsPerSlot', 'repeat', 'paidUnlockAds']);
+  'format', 'topPromo', 'promoSlider', 'wordsPerSlot', 'repeat', 'paidUnlockAds', 'rewardedUnlock']);
 
 /* Per-slot frequency cap, set in the marketing console and read by the shared
    ad slot before an ad renders:
@@ -217,7 +228,7 @@ async function savePlacement({ page, patch }) {
      or slot — which can never render — is refused. */
   registry.assertPlacementPage(page);
   registry.assertPlacementSlots(page, patch && patch.slots);
-  const allowed = ['enabled', 'interval', 'cycle', 'format', 'topPromo', 'promoSlider', 'wordsPerSlot', 'repeat', 'paidUnlockAds'];
+  const allowed = ['enabled', 'interval', 'cycle', 'format', 'topPromo', 'promoSlider', 'wordsPerSlot', 'repeat', 'paidUnlockAds', 'rewardedUnlock'];
   const set = {};
   allowed.forEach(k => { if (patch[k] !== undefined) set[k] = patch[k]; });
   if (set.wordsPerSlot !== undefined) {
@@ -526,4 +537,4 @@ async function performance({ days, page }) {
   return { days: n, from: from.toISOString().slice(0, 10), totals, slots, series };
 }
 
-module.exports = { placement, placements, savePlacement, pools, inventory, promos, track, performance, inventoryAll, createAd, updateAd, deleteAd, surfaces: registry.surfaces };
+module.exports = { placement, placements, rewardedUnlockEnabled, savePlacement, pools, inventory, promos, track, performance, inventoryAll, createAd, updateAd, deleteAd, surfaces: registry.surfaces };

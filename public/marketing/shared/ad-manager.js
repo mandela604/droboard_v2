@@ -256,6 +256,7 @@
     on('plFullInline', slotOn(fslots['fullReader:center']));
     on('plFullBottom', slotOn(fslots['fullReader:bottom']));
     on('plFullPaidAds', (p.fullReader || {}).paidUnlockAds === true);
+    on('plFullRewarded', (p.fullReader || {}).rewardedUnlock === true);
     on('plScrollOn', (p.scrollReader || {}).enabled);
     const sslots = (p.scrollReader || {}).slots || {};
     on('plScrollTop', slotOn(sslots['scrollReader:top']));
@@ -416,7 +417,7 @@
         match: get('plSlMatch') || 'any',
         segments: slSegs,
       },
-      fullReader: { enabled: chk('plFullOn'), wordsPerSlot: words('plFullWords'), paidUnlockAds: chk('plFullPaidAds'), slots: { 'fullReader:top': slotVal('fullReader:top', chk('plFullTop')), 'fullReader:center': slotVal('fullReader:center', chk('plFullInline')), 'fullReader:bottom': slotVal('fullReader:bottom', chk('plFullBottom')) } },
+      fullReader: { enabled: chk('plFullOn'), wordsPerSlot: words('plFullWords'), paidUnlockAds: chk('plFullPaidAds'), rewardedUnlock: chk('plFullRewarded'), slots: { 'fullReader:top': slotVal('fullReader:top', chk('plFullTop')), 'fullReader:center': slotVal('fullReader:center', chk('plFullInline')), 'fullReader:bottom': slotVal('fullReader:bottom', chk('plFullBottom')) } },
       scrollReader: { enabled: chk('plScrollOn'), wordsPerSlot: words('plScrollWords'), paidUnlockAds: chk('plScrollPaidAds'), slots: { 'scrollReader:top': slotVal('scrollReader:top', chk('plScrollTop')), 'scrollReader:center': slotVal('scrollReader:center', chk('plScrollInline')), 'scrollReader:bottom': slotVal('scrollReader:bottom', chk('plScrollBottom')) } },
       library: { promoSlider: !!document.getElementById('plLibSlider').checked },
       droboardPage: { interval: num(get('plDrbInt'), 4), enabled: !!document.getElementById('plDrbOn').checked },

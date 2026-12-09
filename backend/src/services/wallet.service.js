@@ -8,7 +8,7 @@ const { PoolBalance, CoinRate, ContractPricing, AdImpression } = require('../mod
 const ledger = require('./ledger.service');
 const revenue = require('./revenue.service');
 const editorEarnings = require('./editor-earnings.service');
-const env = require('../config/env');
+const ads = require('./ads.service');
 
 async function getOrCreateWallet(userId, kind) {
   let w = await Wallet.findOne({ userId, kind: kind || 'reader' });
@@ -270,7 +270,8 @@ const AD_UNLOCK_MIN_MS = 15 * 1000;
 function adCode(bookId, chapterId) { return 'ad_unlock:' + bookId + ':' + chapterId; }
 
 async function adTarget(bookId, chapterId) {
-  if (!env.rewardedAdsEnabled) {
+  // Marketing owns the rewarded-unlock switch (Ad Manager → reader pages).
+  if (!(await ads.rewardedUnlockEnabled())) {
     const off = new Error('ad_unlock_disabled'); off.status = 403; throw off;
   }
   const engagement = require('./engagement.service');
@@ -522,9 +523,9 @@ function earnErr(name, status, extra) {
 async function loadReward(code) {
   const doc = await EarnReward.findOne({ code: String(code) }).lean();
   if (!doc) return null;
+  // Finance owns the earn catalogue: a row toggled inactive in the console is
+  // neither served in the store nor claimable here.
   if (String(doc.status || 'active') !== 'active') return null;
-  // Daily check-in is switched off platform-wide until enabled in env.
-  if (doc.type === 'checkin' && !env.dailyCheckinEnabled) return null;
   const shaped = rules.shaped(doc);
   if (!shaped) return null;
   return { doc, shaped, wait: rules.cooldownMs(shaped.cooldown) };

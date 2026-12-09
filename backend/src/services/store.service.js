@@ -1,7 +1,6 @@
 'use strict';
 const { CoinPack, CoinBundle, SubscriptionPlan, Gift, EarnReward } = require('../models/money.model');
 const rules = require('./earn-rules');
-const env = require('../config/env');
 
 const SEED_PACKS = [
   { code: 'pack1', coins: 100, bonusPct: 0, basePriceNGN: 1500, prices: { NGN: '₦1,500', USD: '$10.00', GBP: '£8.99' }, status: 'active' },
@@ -59,13 +58,15 @@ function pick(data, fields) {
   if (Object.keys(meta).length) out.meta = meta;
   return out;
 }
-// Rows are addressed by catalog code (the console's own id); only fall back to
-// the Mongo id when the value really is one — a bare { id: 'SUB-01' } query
-// casts to _id and throws.
+// Rows are addressed by catalog code (the console's own id); the shaped admin
+// payload uses the model's `id`, so accept that too before falling back to the
+// Mongo _id. A bare { id: 'SUB-01' } query must never cast to _id and throw.
 function byIdOrCode(Model, id) {
   const s = String(id);
   return Model.findOne({ code: s }).then((doc) => doc
-    || (require('mongoose').Types.ObjectId.isValid(s) ? Model.findOne({ _id: s }) : null));
+    || Model.findOne({ id: s }))
+    .then((doc) => doc
+      || (require('mongoose').Types.ObjectId.isValid(s) ? Model.findOne({ _id: s }) : null));
 }
 async function saveDoc(Model, data, required) {
   const check = (candidate) => {
@@ -228,7 +229,7 @@ async function catalog() {
     packs: p.map(packOut),
     bundles: b.map(bundleOut),
     gifts: g.map(giftOut),
-    adRewards: a.map(rewardOut).filter(r => r && (env.dailyCheckinEnabled || r.type !== 'checkin')),
+    adRewards: a.map(rewardOut).filter(Boolean),
     subscriptions: subs.filter((x) => x.code !== 'sub-merge'),
     mergeSub: merge || null,
   };

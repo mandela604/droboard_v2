@@ -91,6 +91,9 @@ const adPlacementSchema = new mongoose.Schema({
   promoSlider: { type: Boolean, default: true },
   repeat: { type: Boolean, default: false }, // repeat comment/thread ads (marketing-owned; readers default off)
   paidUnlockAds: { type: Boolean, default: false }, // show ads to paid chapter unlocks too (readers)
+  // Rewarded "watch an ad to unlock this paid chapter" option in the readers.
+  // Marketing-owned: off until ad inventory exists, no env flag involved.
+  rewardedUnlock: { type: Boolean, default: false },
   // Non-canonical console config, merged on save so a new manager field never
   // 400s the whole bulk PUT: the spotlight schedule (seconds, everyN, allowSkip,
   // adId, delaySeconds, cooldownHours, startHour, endHour, days, audienceMode,

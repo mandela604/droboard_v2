@@ -195,6 +195,7 @@ router.patch('/ads/placement', requireAuth, ...C, writeLimiter, audit('marketing
       wordsPerSlot: z.number().int().min(50).max(5000).optional(),
       repeat: z.boolean().optional(),
       paidUnlockAds: z.boolean().optional(),
+      rewardedUnlock: z.boolean().optional(),
     }).passthrough(),
   })), async (req, res) => base.wrap(res, async () => {
     const b = req.valid.body;
@@ -214,6 +215,7 @@ router.put('/ads/placements', requireAuth, ...C, writeLimiter, audit('marketing.
       promoSlider: z.boolean().optional(),
       wordsPerSlot: z.number().int().min(50).max(5000).optional(),
       paidUnlockAds: z.boolean().optional(),
+      rewardedUnlock: z.boolean().optional(),
       slots: z.record(z.string().max(80), z.union([
         z.boolean(),
         z.object({
