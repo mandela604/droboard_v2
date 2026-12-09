@@ -63,6 +63,24 @@
     }
   }
 
+  function surfaceLabel(key) {
+    var k = String(key || '');
+    function pretty(s) {
+      return String(s || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .replace(/[-_]+/g, ' ').trim()
+        .replace(/\b\w/g, function (c) { return c.toUpperCase(); }) || 'Other';
+    }
+    var names = {
+      feed: 'Feed', discover: 'Discover', droboardPage: 'Droboard Page',
+      droboard: 'Droboard Page', profile: 'Profile', library: 'Library',
+      hub: 'Genre Hub', overlay: 'Browse Overlay', search: 'Search',
+      home: 'Home', comments: 'Comments', debate: 'Debate',
+      discussion: 'Discussion', scrollReader: 'Scroll Reader', fullReader: 'Full Reader',
+    };
+    if (k.indexOf('story:') === 0) return 'Story · ' + (names[k.slice(6)] || pretty(k.slice(6)));
+    return names[k.split(':')[0]] || pretty(k.split(':')[0]);
+  }
+
   window.AdRevenue = {
     __ready: true,
     CONFIG: CONFIG,
@@ -71,5 +89,6 @@
     getSummary: getSummary,
     markAuthorPaid: markAuthorPaid,
     isAuthorPaid: isAuthorPaid,
+    surfaceLabel: surfaceLabel,
   };
 })();

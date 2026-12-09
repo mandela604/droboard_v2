@@ -42,9 +42,9 @@ async function loadBoards(){
     const data = await callApi('');
     BOARDS = Array.isArray(data) ? data : (data.items || []);
     renderStatCards();
-    renderBoards();
+    applyFilters();
   } catch(e){
-    document.getElementById('boardGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--red);padding:40px"><i class="fas fa-circle-exclamation"></i> Failed to load genre boards: ${e.message}</div>`;
+    document.getElementById('boardList').innerHTML = `<div style="text-align:center;color:var(--red);padding:40px"><i class="fas fa-circle-exclamation"></i> Failed to load genre boards: ${e.message}</div>`;
   }
 }
 

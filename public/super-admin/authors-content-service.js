@@ -88,7 +88,7 @@ function load(){
   return apiFetch('?limit=100')
     .then(function(res){
       _authors = (res && res.items) || [];
-      return apiFetch('/genres').catch(function(){ return []; });
+      return apiFetch('../genres').catch(function(){ return []; });
     })
     .then(function(rr){
       _genres = (rr || []).map(function(g){ return g.name; }).filter(Boolean);
@@ -185,7 +185,7 @@ function renderList(){
       return `
       <div class="author-row" data-id="${a.id}">
         <div class="author-main">
-          <img class="a-avatar" src="${a.avatar}" alt=""/>
+          ${a.avatar ? `<img class="a-avatar" src="${a.avatar}" alt=""/>` : `<span class="a-avatar a-avatar-ph" aria-hidden="true">${String(a.name || '?').charAt(0).toUpperCase()}</span>`}
           <div class="a-info">
             <div class="a-name">${a.name} ${a.verified?'<i class="fas fa-badge-check verified" title="Verified"></i>':''}</div>
             <div class="a-meta">${a.id}</div>
@@ -198,7 +198,7 @@ function renderList(){
         <div><span class="status-chip ${a.status}"><i class="fas fa-circle"></i>${a.status}</span></div>
         <div class="col-hide" style="font-size:11px;color:var(--text-faint)">${fmtDays(a.joinedDaysAgo)}</div>
         <div class="row-actions">
-          <a class="icon-btn" href="../Pages/profile.html?id=${a.id}" title="View profile"><i class="fas fa-eye"></i></a>
+          <a class="icon-btn" href="../Pages/profile.html?u=${encodeURIComponent(a.username || a.id || '')}" title="View profile"><i class="fas fa-eye"></i></a>
         </div>
       </div>`;
     }).join('');

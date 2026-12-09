@@ -129,11 +129,29 @@ let TEAM = [];
 async function loadTeam(){
   try {
     const data = await callTeamApi('');
-    TEAM = Array.isArray(data) ? data : (data.items || []);
+    const raw = Array.isArray(data) ? data : (data.items || []);
+    // Backend rows carry platformRoles + a display role, not the frontend's
+    // roles/account/joined shape. Adapt once here so renderers stay safe.
+    TEAM = raw.map(function(item){
+      var roles = (item.roles || item.platformRoles || []).filter(function(k){ return ROLE_META[k]; });
+      if (!roles.length) {
+        if (item.se) roles = ['senior_editor'];
+        else if (item.ce) roles = ['chief_editor'];
+        else if (item.mkt) roles = ['marketing'];
+        else if (item.fin) roles = ['finance'];
+        else roles = ['senior_editor'];
+      }
+      return Object.assign({}, item, {
+        roles: roles,
+        account: item.account || item.status || 'active',
+        joined: item.joined || item.createdAt || '',
+        se: item.se || null, ce: item.ce || null, mkt: item.mkt || null, fin: item.fin || null,
+      });
+    });
     renderStatCards();
     applyFilters();
   } catch(e){
-    document.getElementById('teamTable').innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--red);padding:40px"><i class="fas fa-circle-exclamation"></i> Failed to load editorial team: ${e.message}</td></tr>`;
+    document.getElementById('editorList').innerHTML = `<div class="empty-state" style="color:var(--red)"><i class="fas fa-circle-exclamation"></i> Failed to load editorial team: ${e.message}</div>`;
   }
 }
 
