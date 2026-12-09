@@ -49,7 +49,18 @@ async function fetchInsights(){
     e2.status = r.status;
     throw e2;
   }
-  return r.json();
+  var data = await r.json();
+  // The backend sends ex[].u as a user ID and the full users separately.
+  // Join them here so every panel reads one user object (name/avatar/role).
+  if (data && Array.isArray(data.users) && Array.isArray(data.ex)) {
+    var byId = {};
+    data.users.forEach(function (u) { byId[String(u.id)] = u; });
+    data.ex = data.ex.map(function (e) {
+      var key = String(e.u && e.u.id ? e.u.id : e.u);
+      return { u: byId[key] || e.u, x: e.x };
+    });
+  }
+  return data;
 }
 
 function topBy(ex, fn, n){
@@ -84,14 +95,28 @@ function roleClass(role){
   return 'other';
 }
 function lbRow(i, u, val, sub){
-  var href = '../Pages/profile.html?id=' + esc(u.id);
-  return '<div class="lb-row" data-lbid="' + esc(u.id) + '"><span class="lb-rank">' + (i + 1) + '</span>'
-    + '<img class="lb-av" src="' + esc(u.avatar || '') + '" alt=""/>'
-    + '<span class="lb-text"><a href="' + href + '" class="lb-name-link"><span class="lb-name">' + esc(u.name) + ' <span class="lb-role ' + roleClass(u.role) + '">· ' + esc(u.role || '') + '</span></span></a>'
+  u = u || {};
+  var handle = String(u.username || u.handle || '').replace(/^@/, '').trim();
+  var href = handle.toLowerCase() === 'droboard' ? '../Pages/droboard-page.html'
+    : handle ? '../Pages/profile.html?u=' + encodeURIComponent(handle) : '';
+  var displayName = u.name || u.username || u.handle || 'User';
+  var initials = String(displayName).trim().charAt(0).toUpperCase() || '?';
+  var avatarHtml = u.avatar
+    ? '<img class="lb-av" src="' + esc(u.avatar) + '" alt="" loading="lazy"/>'
+    : '<span class="lb-av lb-av-ph" aria-hidden="true">' + esc(initials) + '</span>';
+  var nameInner = '<span class="lb-name">' + esc(displayName)
+    + (u.role ? ' <span class="lb-role ' + roleClass(u.role) + '">· ' + esc(u.role) + '</span>' : '')
+    + '</span>';
+  var nameHtml = href
+    ? '<a href="' + href + '" class="lb-name-link">' + nameInner + '</a>'
+    : nameInner;
+  return '<div class="lb-row" data-lbid="' + esc(u.id || '') + '"><span class="lb-rank">' + (i + 1) + '</span>'
+    + avatarHtml
+    + '<span class="lb-text">' + nameHtml
     + '<span class="lb-sub">' + (sub || '') + '</span></span>'
     + '<span class="lb-val">' + val + '</span>'
     + '<i class="fas fa-chevron-right lb-chev"></i></div>'
-    + '<div class="lb-detail" id="lbd-' + esc(u.id) + '"></div>';
+    + '<div class="lb-detail" id="lbd-' + esc(u.id || '') + '"></div>';
 }
 var openLbId = null;
 function lbMeta(label, val){
