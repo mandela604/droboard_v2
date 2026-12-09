@@ -76,6 +76,28 @@
     if (!ch) return false;
     return paidAdsOff() && ADST.unlockMode[si + ':' + ch.n] === 'coin';
   }
+  // Monetag popup: once per FREE chapter only — never locked/paid.
+  let _monetagSeen = {};
+  function maybeMonetagChapter(si, ci) {
+    try {
+      const chs = (SEASONS_DATA[si] || {}).chs || [];
+      const ch = chs[ci];
+      if (!ch || ch.state === 'locked' || chapterAdFree(si, ci)) return;
+      if (ADST.adsEnabled === false || !slotOn('fullReader:vignette')) return;
+      const key = String(currentStoryId || '') + ':' + ch.n;
+      if (_monetagSeen[key]) return;
+      const banners = window._fullReaderBanners || [];
+      const item = banners.find(function (b) { return b && b.ad && /monetag/i.test(String(b.ad.brand || '')); });
+      if (!item || !item.ad || !window.DroboardAdCard || !DroboardAdCard.renderEmbed) return;
+      _monetagSeen[key] = true;
+      const host = document.createElement('div');
+      host.style.display = 'none';
+      host.setAttribute('data-monetag-free', '1');
+      host.innerHTML = DroboardAdCard.renderEmbed(item.ad);
+      document.body.appendChild(host);
+      try { DroboardAdCard.hydrateEmbeds && DroboardAdCard.hydrateEmbeds(host); } catch (e) {}
+    } catch (e) {}
+  }
   function slotOn(key) {
     const s = ADST.slots || {};
     if (!(key in s)) return true;
@@ -558,6 +580,7 @@
     TrackLeave();
     curSeasonIdx = seasonIdx;
     curChIdx = chIdx;
+    maybeMonetagChapter(seasonIdx, chIdx);
     try {
       const _chs = (SEASONS_DATA[seasonIdx] || {}).chs || [];
       if (window.ReadingHistory && _chs[chIdx]) ReadingHistory.touch(currentStoryId, _chs[chIdx].n);

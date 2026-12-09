@@ -108,6 +108,28 @@
   }
   function paidAdsOff() { return ST.paidUnlockAdsOn !== true; }
   function chapterAdFree(chN) { return paidAdsOff() && ST.unlockMode[chN] === 'coin'; }
+  // Monetag popup: once per FREE chapter only — never locked/paid, never premium.
+  let _monetagSeen = {};
+  function maybeMonetagChapter(chN) {
+    try {
+      const key = String(STORY_ID || '') + ':' + chN;
+      if (_monetagSeen[key]) return;
+      if (isPremiumUser() || ST.adsEnabled === false) return;
+      if (!slotOn('scrollReader:vignette')) return;
+      const ch = DATA && (DATA.chapters || []).find(function (c) { return c.n === chN; });
+      if (!ch || ch.locked || chN > ST.unlockedThrough || chapterAdFree(chN)) return;
+      const ad = (READER_BANNERS || []).map(function (b) { return b && b.ad; })
+        .filter(function (a) { return a && /monetag/i.test(String(a.brand || '')); })[0];
+      if (!ad || !window.DroboardAdCard || !DroboardAdCard.renderEmbed) return;
+      _monetagSeen[key] = true;
+      const host = document.createElement('div');
+      host.style.display = 'none';
+      host.setAttribute('data-monetag-free', '1');
+      host.innerHTML = DroboardAdCard.renderEmbed(ad);
+      document.body.appendChild(host);
+      try { DroboardAdCard.hydrateEmbeds && DroboardAdCard.hydrateEmbeds(host); } catch (e) {}
+    } catch (e) {}
+  }
   function slotOn(key) {
     const s = ST.slots || {};
     if (!(key in s)) return true;
@@ -856,6 +878,7 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       if (pill && pill.textContent !== label) pill.textContent = label;
       if (n !== ST.currentCh) {
         TrackLeave(); ST.currentCh = n; TrackStart(cur);
+        maybeMonetagChapter(n);
         try { if (window.ReadingHistory) ReadingHistory.touch(STORY_ID, n); } catch (e) {}
       }
       return cur;
