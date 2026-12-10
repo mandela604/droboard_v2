@@ -563,8 +563,8 @@
           if (sid) { location.href = 'bridge.html?id=' + encodeURIComponent(sid); return; }
           toast('📖 ' + ttl);
         },
-        onAvatar: (post) => { location.href = post.asPage ? 'droboard-page.html' : 'profile.html?u=' + encodeURIComponent(post.name || ''); },
-        onNameClick: (post, name) => { location.href = post.asPage ? 'droboard-page.html' : 'profile.html?u=' + encodeURIComponent(name || (post && post.name) || ''); },
+        onAvatar: (post) => { location.href = post.asPage ? 'droboard-page.html' : 'profile.html?u=' + encodeURIComponent(String((post && post.handle) || (post && post.name) || '').replace(/^@/, '')); },
+        onNameClick: (post, name) => { location.href = post.asPage ? 'droboard-page.html' : 'profile.html?u=' + encodeURIComponent(String((post && post.handle) || name || (post && post.name) || '').replace(/^@/, '')); },
         onGenre: (post, genreId) => {
           const gid = genreSlug(genreId || GENRE_ID);
           if (!gid || gid === genreSlug(GENRE_ID) || gid === genreSlug(GENRE.name)) {

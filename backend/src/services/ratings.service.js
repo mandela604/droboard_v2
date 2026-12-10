@@ -169,6 +169,7 @@ async function listRatings(bookId, viewerId, { page, limit, sort } = {}) {
         id: String(r.id),
         userId: String(r.userId),
         name: u.fullName || u.username || '',
+        handle: u.username || '',
         avatar: u.avatar || '',
         stars: r.stars,
         text: r.text || '',

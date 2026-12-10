@@ -142,8 +142,8 @@
       onShare: (post) => share(post),
       onDots: (post, el) => { try { window._lastDotsAnchor = el || null; } catch (e) {} if (window.DroboardDotsMenu) DroboardDotsMenu.open(post, el); else toast('More…'); },
       onGenre: (post, genreId) => { location.href = 'genre-hub.html?genre=' + encodeURIComponent(genreId || (post && post._genreId) || 'fantasy'); },
-      onNameClick: (post, name) => { location.href = 'profile.html?u=' + encodeURIComponent(name || (post && post.name) || ''); },
-      onAvatar: (post) => { location.href = 'profile.html?u=' + encodeURIComponent((post && post.name) || ''); },
+      onNameClick: (post, name) => { location.href = 'profile.html?u=' + encodeURIComponent(String((post && post.handle) || name || (post && post.name) || '').replace(/^@/, '')); },
+      onAvatar: (post) => { location.href = 'profile.html?u=' + encodeURIComponent(String((post && post.handle) || (post && post.name) || '').replace(/^@/, '')); },
     };
   }
 

@@ -354,7 +354,7 @@
       onStory: (post) => openStoryGuarded(post && (post.story || post.storyRef)),
       onAvatar: (post) => openAuthorAvatar(post),
       onGenre: (post, genreId) => { location.href = 'genre-hub.html?genre=' + encodeURIComponent(genreId || (post && post._genreId) || 'fantasy'); },
-      onNameClick: (post, name) => { location.href = 'profile.html?u=' + encodeURIComponent(name || (post && post.name) || ''); },
+      onNameClick: (post, name) => { location.href = 'profile.html?u=' + encodeURIComponent(String((post && post.handle) || name || (post && post.name) || '').replace(/^@/, '')); },
       onPinned: () => toast('Hub rules…'),
     };
   }
@@ -382,7 +382,7 @@
       const av = e.target.closest('[data-dgc-av]');
       if (av) { e.stopPropagation(); const p = posts.find(x => String(x.id) === String(av.dataset.dgcAv)); if (p) openAuthorAvatar(p); return; }
       const nm = e.target.closest('[data-dgc-name]');
-      if (nm) { e.stopPropagation(); location.href = 'profile.html?u=' + encodeURIComponent(nm.dataset.dgcName || ''); }
+      if (nm) { e.stopPropagation(); const card = nm.closest('[data-dgc-id]'); const p = card && posts.find(x => String(x.id) === String(card.dataset.dgcId)); location.href = 'profile.html?u=' + encodeURIComponent(String((p && p.handle) || nm.dataset.dgcName || '').replace(/^@/, '')); }
     });
   }
 
@@ -581,23 +581,27 @@
      else profile. Droboard always → droboard-page.html */
   function openAuthorAvatar(post) {
     const name = post && post.name;
-    if(toDroboardPage(name)){ location.href='droboard-page.html'; return; }
+    // Profile lookup accepts username/id only — discussion cards carry the
+    // full name in `name` and the username in `handle`; prefer handle there.
+    const handle = String((post && post.handle) || name || '').replace(/^@/, '');
+    if(toDroboardPage(name) || toDroboardPage(handle)){ location.href='droboard-page.html'; return; }
     const viewable = STORIES_CACHE.filter(s => !s.you && s.statuses && s.statuses.length);
-    const hit = viewable.find(s => s.name === name);
+    const hit = viewable.find(s => s.name === name || s.name === handle);
     if (hit && window.openStatusViewer) { openStatusViewer(viewable, hit.id); return; }
     if (hit && window.ensureStatusViewer) {
       window.ensureStatusViewer().then(function (ok) {
         if (ok) openStatusViewer(viewable, hit.id);
-        else location.href = 'profile.html?u=' + encodeURIComponent(name || '');
+        else location.href = 'profile.html?u=' + encodeURIComponent(handle || '');
       });
       return;
     }
-    location.href = 'profile.html?u=' + encodeURIComponent(name || '');
+    location.href = 'profile.html?u=' + encodeURIComponent(handle || '');
   }
   function openAuthorName(post){
     const name = post && post.name;
-    if(toDroboardPage(name)) location.href='droboard-page.html';
-    else location.href='profile.html?u='+encodeURIComponent(name||'');
+    const handle = String((post && post.handle) || name || '').replace(/^@/, '');
+    if(toDroboardPage(name) || toDroboardPage(handle)) location.href='droboard-page.html';
+    else location.href='profile.html?u='+encodeURIComponent(handle||'');
   }
 
   /* Shared picker hooks (component contract): getState reads the post,

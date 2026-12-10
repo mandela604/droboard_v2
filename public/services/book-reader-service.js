@@ -311,8 +311,10 @@ function userAvHtml(name, avatar, size) {
     : `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,0,80,.15);font-weight:800;color:#fff">${esc0((name || '?').charAt(0).toUpperCase())}</span>`;
   return `<div data-av-user="${uAttr(uKey(name, avatar))}" style="width:${s}px;height:${s}px;border-radius:50%;overflow:hidden;flex-shrink:0">${body}</div>`;
 }
-function userNameHtml(name, cls) {
-  return `<span class="${cls}" data-user-name="${uAttr(String(name || '').replace(/^@/, ''))}" style="cursor:pointer">${esc0(name)}</span>`;
+function userNameHtml(name, cls, handle) {
+  // Display text stays the full name; the click target (data-user-name) must
+  // be the HANDLE — profile lookup accepts username/id only, never full names.
+  return `<span class="${cls}" data-user-name="${uAttr(String(handle || name || '').replace(/^@/, ''))}" style="cursor:pointer">${esc0(name)}</span>`;
 }
 function onUserAvatar(el) {
   const rec = userStatus[el.getAttribute('data-av-user')];
@@ -615,8 +617,8 @@ function renderReviews(items) {
     return `
     <div class="rev-card">
       <div class="rev-head">
-        ${userAvHtml(t.name, t.avatar, 34)}
-        <div>${userNameHtml(t.name, 'rev-name')}<div class="rev-meta">${esc0(timeAgo(t.createdAt))}${t.spoiler ? ' · <span style="color:#f59e0b;font-weight:800">⚠ Spoiler</span>' : ''}</div></div>
+        ${userAvHtml(t.handle || t.name, t.avatar, 34)}
+        <div>${userNameHtml(t.name, 'rev-name', t.handle)}<div class="rev-meta">${esc0(timeAgo(t.createdAt))}${t.spoiler ? ' · <span style="color:#f59e0b;font-weight:800">⚠ Spoiler</span>' : ''}</div></div>
         <div class="rev-stars">${starHtml(t.stars)}</div>
       </div>
       <div class="rev-text">${esc0(t.text)}</div>
