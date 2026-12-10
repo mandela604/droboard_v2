@@ -482,6 +482,7 @@ function paintContinueBanner() {
     started: cp.started,
     chaptersRead: cp.chaptersRead,
     totalChapters: cp.totalChapters,
+    bookTitle: STORY.title, bookCover: STORY.cover,
   }, {
     onOpen: function () { continueReading(); },
   });

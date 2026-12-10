@@ -448,7 +448,9 @@
 
   function renderContinue() {
     if (!window.ContinueReadingCard) return;
-    ContinueReadingCard.render(document.getElementById('continueReadingMount'), DATA.continue, {
+    ContinueReadingCard.render(document.getElementById('continueReadingMount'), Object.assign({}, DATA.continue, {
+      bookTitle: DATA.title, bookCover: DATA.cover,
+    }), {
       onOpen: function () { goToReader(); },
     });
   }

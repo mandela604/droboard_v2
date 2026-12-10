@@ -22,7 +22,9 @@
 .crc-card{background:linear-gradient(135deg,rgba(255,0,80,.08),rgba(255,0,80,.02)),var(--card,var(--surface,#17171d));border:1px solid var(--bd-acc,var(--bd,rgba(255,255,255,.12)));border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .15s,filter .15s}
 .crc-card:hover{filter:brightness(1.06)}
 .crc-card:active{transform:scale(.99)}
-.crc-icon{width:40px;height:40px;border-radius:10px;background:var(--acc,#ff0050);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.crc-icon{width:40px;height:40px;border-radius:10px;background:var(--acc,#ff0050);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;overflow:hidden}
+.crc-cover{width:100%;height:100%;object-fit:cover;display:block}
+.crc-mono{color:#fff;font-weight:800;font-size:13px;letter-spacing:.02em;line-height:1}
 .crc-body{flex:1;min-width:0}
 .crc-label{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc,#ff0050)}
 .crc-title{font-size:12px;font-weight:700;color:var(--tx-high,var(--tx,#f2f2f5));margin:2px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,6 +82,18 @@
     };
   }
 
+  function iconHtml(d) {
+    const cover = (d && (d.bookCover || d.cover)) || '';
+    if (cover) return '<img class="crc-cover" src="' + esc(cover) + '" alt="" loading="lazy"/>';
+    const title = String((d && (d.bookTitle || d.title)) || '').trim();
+    if (title) {
+      const initials = title.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+        .slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('');
+      if (initials) return '<span class="crc-mono">' + esc(initials) + '</span>';
+    }
+    return '📖';
+  }
+
   // Render the full self-contained card into `mount`. onOpen(chapterN) fires on tap.
   function render(mount, data, opts) {
     if (!mount) return null;
@@ -88,7 +102,7 @@
     const L = labels(d);
     mount.innerHTML =
       '<div class="crc-card" role="button" tabindex="0">' +
-        '<div class="crc-icon">📖</div>' +
+        '<div class="crc-icon">' + iconHtml(d) + '</div>' +
         '<div class="crc-body">' +
           '<div class="crc-label">Continue Reading</div>' +
           '<div class="crc-title">' + esc(L.title) + '</div>' +
