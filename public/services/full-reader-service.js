@@ -756,6 +756,7 @@
     });
   }
   function watchAdsUnlock() {
+    if (window.RequireAuth && !RequireAuth.ensure('unlock chapters by watching ads')) return;
     if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
     const chs = SEASONS_DATA[curSeasonIdx].chs;
     const ch = chs[curChIdx];

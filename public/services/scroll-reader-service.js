@@ -495,6 +495,7 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
     });
   }
   function watchAdsUnlock(chN) {
+    if (window.RequireAuth && !RequireAuth.ensure('unlock chapters by watching ads')) return;
     if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
     const ch = (DATA.chapters || []).find(function (c) { return +c.n === +chN; });
     if (!ch || !ch.liveId) { toast("This chapter cannot be unlocked with ads"); return; }
