@@ -80,26 +80,28 @@
   var SIG_BY_ID = {};
   SIGNALS.forEach(function (s) { SIG_BY_ID[s.id] = s; });
 
-  /* The seed catalog. Reach here is a demo number — live, the backend
-     replaces it with a real count of users matching the rule. */
+  /* The seed catalog. No reach numbers here: reach is measured by the
+     backend (audience.service catalog counts matching readers) and merged
+     over these definitions when the API answers; until then it shows as
+     unmeasured, never as an invented estimate. */
   var DEFAULT_SEGMENTS = [
-    { id: 'top-tippers', label: 'Top Tippers', icon: 'fa-coins', color: '#f0a800', desc: 'Tipped a writer in the last 30 days — proven spenders.', reach: 184000, rule: { signal: 'tip_sent', windowDays: 30, op: 'gte', value: 1 } },
-    { id: 'super-reactors', label: 'Super Reactors', icon: 'fa-heart', color: '#ff0050', desc: '50+ reactions in 30 days — the loudest engagers.', reach: 642000, rule: { signal: 'reactions', windowDays: 30, op: 'gte', value: 50 } },
-    { id: 'commentators', label: 'Commentators', icon: 'fa-comments', color: '#38bdf8', desc: '10+ comments in 30 days — discussion drivers.', reach: 388000, rule: { signal: 'comments', windowDays: 30, op: 'gte', value: 10 } },
-    { id: 'sharers', label: 'Sharers', icon: 'fa-share-nodes', color: '#34d399', desc: 'Shared 3+ stories — organic amplifiers.', reach: 296000, rule: { signal: 'shares', windowDays: 90, op: 'gte', value: 3 } },
-    { id: 'savers', label: 'Savers', icon: 'fa-bookmark', color: '#60a5fa', desc: '20+ saved stories — library builders with intent.', reach: 514000, rule: { signal: 'saves', windowDays: 90, op: 'gte', value: 20 } },
-    { id: 'unlockers', label: 'Chapter Unlockers', icon: 'fa-lock-open', color: '#d97706', desc: 'Unlocked 3+ chapters — pay for content already.', reach: 228000, rule: { signal: 'chapters_unlocked', windowDays: 90, op: 'gte', value: 3 } },
-    { id: 'coin-buyers', label: 'Coin Buyers', icon: 'fa-wallet', color: '#a78bfa', desc: 'Bought coins in the last 90 days — wallet open.', reach: 176000, rule: { signal: 'coin_purchase', windowDays: 90, op: 'gte', value: 1 } },
-    { id: 'premium', label: 'Premium Members', icon: 'fa-crown', color: '#fbbf24', desc: 'Active subscription — highest lifetime value.', reach: 96000, rule: { signal: 'subscription_active', op: 'eq', value: true } },
-    { id: 'power-followers', label: 'Power Followers', icon: 'fa-user-group', color: '#f472b6', desc: 'Follows 25+ accounts — discovery hungry.', reach: 342000, rule: { signal: 'following_count', op: 'gte', value: 25 } },
-    { id: 'binge-readers', label: 'Binge Readers', icon: 'fa-fire', color: '#ef4444', desc: '5+ hrs/week or a 10-day streak — always reading.', reach: 458000, rule: { signal: 'weekly_hours_or_streak', op: 'any', value: [5, 10] } },
-    { id: 'finishers', label: 'Finishers', icon: 'fa-circle-check', color: '#22c55e', desc: 'Completed 3+ books — commit to full stories.', reach: 524000, rule: { signal: 'books_finished', op: 'gte', value: 3 } },
-    { id: 'referrers', label: 'Referrers', icon: 'fa-user-plus', color: '#0ea5e9', desc: 'Brought 1+ converted reader — trusted voices.', reach: 88000, rule: { signal: 'referrals_converted', op: 'gte', value: 1 } },
-    { id: 'ad-responders', label: 'Ad Responders', icon: 'fa-rectangle-ad', color: '#fb923c', desc: 'Clicked an ad in 30 days — proven to convert.', reach: 612000, rule: { signal: 'ad_click', windowDays: 30, op: 'gte', value: 1 } },
-    { id: 'winback', label: 'Win-back', icon: 'fa-moon', color: '#818cf8', desc: 'Dormant 30+ days — re-engagement plays.', reach: 734000, rule: { signal: 'days_since_active', op: 'gte', value: 30 } },
-    { id: 'newcomers', label: 'Newcomers', icon: 'fa-seedling', color: '#4ade80', desc: 'Joined in the last 14 days — onboarding window.', reach: 142000, rule: { signal: 'account_age_days', op: 'lte', value: 14 } },
-    { id: 'lapsed-subscribers', label: 'Lapsed Subscribers', icon: 'fa-ticket', color: '#f97316', desc: 'Held Daily/Weekly/Monthly before but not subscribed now — win them back.', reach: 64000, rule: { signal: 'had_subscription', op: 'eq', value: true } },
-    { id: 'writers', label: 'Writers', icon: 'fa-feather-pointed', color: '#e879f9', desc: 'Verified authors — for tools, promos, services.', reach: 28000, rule: { signal: 'is_writer', op: 'eq', value: true } },
+    { id: 'top-tippers', label: 'Top Tippers', icon: 'fa-coins', color: '#f0a800', desc: 'Tipped a writer in the last 30 days — proven spenders.', rule: { signal: 'tip_sent', windowDays: 30, op: 'gte', value: 1 } },
+    { id: 'super-reactors', label: 'Super Reactors', icon: 'fa-heart', color: '#ff0050', desc: '50+ reactions in 30 days — the loudest engagers.', rule: { signal: 'reactions', windowDays: 30, op: 'gte', value: 50 } },
+    { id: 'commentators', label: 'Commentators', icon: 'fa-comments', color: '#38bdf8', desc: '10+ comments in 30 days — discussion drivers.', rule: { signal: 'comments', windowDays: 30, op: 'gte', value: 10 } },
+    { id: 'sharers', label: 'Sharers', icon: 'fa-share-nodes', color: '#34d399', desc: 'Shared 3+ stories — organic amplifiers.', rule: { signal: 'shares', windowDays: 90, op: 'gte', value: 3 } },
+    { id: 'savers', label: 'Savers', icon: 'fa-bookmark', color: '#60a5fa', desc: '20+ saved stories — library builders with intent.', rule: { signal: 'saves', windowDays: 90, op: 'gte', value: 20 } },
+    { id: 'unlockers', label: 'Chapter Unlockers', icon: 'fa-lock-open', color: '#d97706', desc: 'Unlocked 3+ chapters — pay for content already.', rule: { signal: 'chapters_unlocked', windowDays: 90, op: 'gte', value: 3 } },
+    { id: 'coin-buyers', label: 'Coin Buyers', icon: 'fa-wallet', color: '#a78bfa', desc: 'Bought coins in the last 90 days — wallet open.', rule: { signal: 'coin_purchase', windowDays: 90, op: 'gte', value: 1 } },
+    { id: 'premium', label: 'Premium Members', icon: 'fa-crown', color: '#fbbf24', desc: 'Active subscription — highest lifetime value.', rule: { signal: 'subscription_active', op: 'eq', value: true } },
+    { id: 'power-followers', label: 'Power Followers', icon: 'fa-user-group', color: '#f472b6', desc: 'Follows 25+ accounts — discovery hungry.', rule: { signal: 'following_count', op: 'gte', value: 25 } },
+    { id: 'binge-readers', label: 'Binge Readers', icon: 'fa-fire', color: '#ef4444', desc: '5+ hrs/week or a 10-day streak — always reading.', rule: { signal: 'weekly_hours_or_streak', op: 'any', value: [5, 10] } },
+    { id: 'finishers', label: 'Finishers', icon: 'fa-circle-check', color: '#22c55e', desc: 'Completed 3+ books — commit to full stories.', rule: { signal: 'books_finished', op: 'gte', value: 3 } },
+    { id: 'referrers', label: 'Referrers', icon: 'fa-user-plus', color: '#0ea5e9', desc: 'Brought 1+ converted reader — trusted voices.', rule: { signal: 'referrals_converted', op: 'gte', value: 1 } },
+    { id: 'ad-responders', label: 'Ad Responders', icon: 'fa-rectangle-ad', color: '#fb923c', desc: 'Clicked an ad in 30 days — proven to convert.', rule: { signal: 'ad_click', windowDays: 30, op: 'gte', value: 1 } },
+    { id: 'winback', label: 'Win-back', icon: 'fa-moon', color: '#818cf8', desc: 'Dormant 30+ days — re-engagement plays.', rule: { signal: 'days_since_active', op: 'gte', value: 30 } },
+    { id: 'newcomers', label: 'Newcomers', icon: 'fa-seedling', color: '#4ade80', desc: 'Joined in the last 14 days — onboarding window.', rule: { signal: 'account_age_days', op: 'lte', value: 14 } },
+    { id: 'lapsed-subscribers', label: 'Lapsed Subscribers', icon: 'fa-ticket', color: '#f97316', desc: 'Held Daily/Weekly/Monthly before but not subscribed now — win them back.', rule: { signal: 'had_subscription', op: 'eq', value: true } },
+    { id: 'writers', label: 'Writers', icon: 'fa-feather-pointed', color: '#e879f9', desc: 'Verified authors — for tools, promos, services.', rule: { signal: 'is_writer', op: 'eq', value: true } },
   ];
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }

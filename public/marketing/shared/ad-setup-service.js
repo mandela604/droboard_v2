@@ -412,7 +412,7 @@
         return '<button type="button" class="seg-card' + (on ? ' on' : '') + '" data-seg="' + s.id + '">' +
           '<div class="seg-top"><i class="fas ' + s.icon + '" style="color:' + s.color + '"></i>' +
           '<span class="seg-t">' + esc(s.label) + '</span>' +
-          '<span class="seg-r">~' + fmtN(s.reach) + '</span></div>' +
+          '<span class="seg-r">' + (s.reach > 0 ? '~' + fmtN(s.reach) : '—') + '</span></div>' +
           '<div class="seg-d">' + esc(s.desc) + '</div>' +
         '</button>';
       }).join('') + '</div>';
@@ -429,7 +429,7 @@
     html += '<div class="f-lbl" style="margin:12px 0 6px">Promoted offer</div>' +
       '<div id="suOfferPicked">' + offerPickedHtml() + '</div>' +
       '<div style="font-size:10.5px;color:var(--text-faint);margin-top:2px">Offers attach in Step 2 Creative — bundles live under the Platform format, never here.</div>';
-    html += '<div class="reach"><div class="reach-n">~' + fmtN(est.reach) + '</div>' +
+    html += '<div class="reach"><div class="reach-n">' + (est.reach > 0 ? '~' + fmtN(est.reach) : '—') + '</div>' +
       '<div class="reach-l">' + esc(reachLabel(est)) + '</div></div>';
     return html;
   }
@@ -490,7 +490,7 @@
       '<div><b>Destination:</b> ' + esc(_draft.fields.url || '—') + '</div>' +
       '<div><b>Shows on:</b> ' + esc(_draft.pages.join(', ') || '—') + '</div>' +
       '<div><b>Slots:</b> ' + esc(_draft.slots.length ? _draft.slots.join(', ') : 'All slots on checked surfaces') + '</div>' +
-      '<div><b>Audience:</b> ' + esc(audLine) + ' (~' + fmtN(est.reach) + ')</div>' +
+      '<div><b>Audience:</b> ' + esc(audLine) + (est.reach > 0 ? ' (~' + fmtN(est.reach) + ')' : '') + '</div>' +
       '<div><b>Offer:</b> ' + esc(offerText()) + '</div>' +
       '<div><b>Campaign:</b> ' + esc(campName) + '</div>' +
       '<div><b>Schedule:</b> ' + esc(sched) + (_draft.active ? ' · Live' : ' · Off') + '</div>' +

@@ -289,7 +289,36 @@ async function overBudget() {
   return ids;
 }
 
-async function pools(page, slot) {
+/* Audience enforcement: an ad's stored audience {segments, genres,
+   countries} (collected by the setup wizard) is matched against the viewer
+   here, server-side — the console picker alone never constrained serving.
+   Empty audience = everyone (all pre-existing ads). Guests match only
+   untargeted ads: the server cannot know their behaviour. Viewer profiles
+   are cached 5 minutes; segment rules are windowed in days, so the lag is
+   invisible, and pools() is on every page load. */
+const viewerCache = new Map();
+async function viewerProfile(userId) {
+  const hit = viewerCache.get(userId);
+  if (hit && Date.now() - hit.at < 5 * 60 * 1000) return hit.v;
+  const audience = require('./audience.service');
+  const { User } = require('../models/user.model');
+  const [segments, profile, me] = await Promise.all([
+    audience.segmentsForUser(userId).catch(() => []),
+    audience.readingProfile(userId).catch(() => null),
+    User.findOne({ $or: [{ id: String(userId) }, { _id: /^[0-9a-fA-F]{24}$/.test(String(userId)) ? String(userId) : null }] })
+      .select('genres').lean().catch(() => null),
+  ]);
+  const genres = new Set();
+  const addG = (g) => { if (g) { genres.add(String(g)); genres.add(String(g).toLowerCase()); } };
+  (me && Array.isArray(me.genres) ? me.genres : []).forEach(addG);
+  ((profile && profile.topGenres) || []).forEach(t => addG(t && t.name));
+  const v = { segments: new Set(segments.map(String)), genres };
+  if (viewerCache.size > 500) viewerCache.clear();
+  viewerCache.set(userId, { at: Date.now(), v });
+  return v;
+}
+
+async function pools(page, slot, viewer) {
   const place = page ? await AdPlacement.findOne({ page }).lean().catch(() => null) : null;
   const empty = blankPools();
   if (place && place.enabled === false) return empty; // page kill switch
@@ -302,7 +331,7 @@ async function pools(page, slot) {
     overBudget(),
   ]);
   const now = new Date();
-  const live = all.filter(a => {
+  let live = all.filter(a => {
     if (a.campaign && broke[String(a.campaign)]) return false; // budget spent
     if (a.startAt && new Date(a.startAt) > now) return false;
     if (a.endAt && new Date(a.endAt) < now) return false;
@@ -311,6 +340,29 @@ async function pools(page, slot) {
     if (formats && !formats.includes(a.format)) return false;
     return true;
   });
+  // Audience gate — only computed when some surviving ad actually targets
+  // someone, so untargeted traffic pays nothing.
+  const targeted = live.some(a => {
+    const aud = a.audience || {};
+    return (aud.segments || []).length || (aud.genres || []).length || (aud.countries || []).length;
+  });
+  if (targeted) {
+    const userId = viewer && viewer.userId ? String(viewer.userId) : '';
+    const prof = userId ? await viewerProfile(userId).catch(() => null) : null;
+    const segs = prof ? prof.segments : new Set();
+    const genres = prof ? prof.genres : new Set();
+    const country = String((viewer && viewer.country) || '').toUpperCase();
+    live = live.filter(a => {
+      const aud = a.audience || {};
+      const aSegs = Array.isArray(aud.segments) ? aud.segments.map(String) : [];
+      if (aSegs.length && !aSegs.some(s => segs.has(s))) return false;
+      const aGenres = Array.isArray(aud.genres) ? aud.genres.map(String) : [];
+      if (aGenres.length && !aGenres.some(g => genres.has(g) || genres.has(g.toLowerCase()))) return false;
+      const aCountries = Array.isArray(aud.countries) ? aud.countries.map(c => String(c).toUpperCase()) : [];
+      if (aCountries.length && !aCountries.includes(country)) return false;
+      return true;
+    });
+  }
   const out = blankPools();
   live.forEach(a => { if (out[a.format]) out[a.format].push(a); });
   if (pinned.length) {
@@ -327,8 +379,8 @@ async function pools(page, slot) {
   return out;
 }
 
-async function inventory(page, slot) {
-  const [place, p] = await Promise.all([placement(page), pools(page, slot)]);
+async function inventory(page, slot, viewer) {
+  const [place, p] = await Promise.all([placement(page), pools(page, slot, viewer)]);
   return { placement: place, pools: p };
 }
 

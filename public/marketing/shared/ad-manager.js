@@ -119,7 +119,7 @@
     const segs = DroboardAudienceRules.all();
     const on = sel || [];
     host.innerHTML = segs.map(s =>
-      `<label class="pl-check" style="font-size:11px;align-items:flex-start"><input type="checkbox" data-sl-seg="${esc(s.id)}"${on.indexOf(s.id) !== -1 ? ' checked' : ''} style="margin-top:2px"/> <span>${esc(s.label)} <span style="color:var(--text-faint);font-weight:600">~${fmtN(s.reach)}</span></span></label>`
+      `<label class="pl-check" style="font-size:11px;align-items:flex-start"><input type="checkbox" data-sl-seg="${esc(s.id)}"${on.indexOf(s.id) !== -1 ? ' checked' : ''} style="margin-top:2px"/> <span>${esc(s.label)} <span style="color:var(--text-faint);font-weight:600">${s.reach > 0 ? '~' + fmtN(s.reach) : '—'}</span></span></label>`
     ).join('');
   }
   function syncSlAud() {
@@ -696,7 +696,7 @@
       `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">` +
       `<i class="fas ${esc(seg.icon)}" data-auicon="${i}" style="color:${esc(seg.color)};width:16px;text-align:center"></i>` +
       `<input class="pl-inp" data-au="${i}" data-k="label" value="${esc(seg.label)}" style="margin-bottom:0;flex:1;font-weight:800"/>` +
-      `<span class="count-chip" title="${DroboardAudienceRules.source() === 'api' ? 'Readers the backend counted against this rule' : 'Demo estimate — no backend is answering to count this rule'}">${Number(seg.reach || 0).toLocaleString('en-US')}</span>` +
+      `<span class="count-chip" title="${DroboardAudienceRules.source() === 'api' ? 'Readers the backend counted against this rule' : 'Not measured yet — no backend is answering to count this rule'}">${seg.reach > 0 ? Number(seg.reach).toLocaleString('en-US') : '—'}</span>` +
       `</div>` +
       `<input class="pl-inp" data-au="${i}" data-k="desc" value="${esc(seg.desc)}" placeholder="One line on who these readers are"/>` +
       `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">` +

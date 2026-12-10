@@ -11,9 +11,13 @@ function Router() { return require('express').Router(); }
 const router = Router();
 
 // ad-service contract: GET /api/ads?placement=discover|feed|genreHub…&slot=<slotId>
-router.get('/', generalLimiter,
+// optionalAuth: signed-in viewers get audience-targeted serving (segments /
+// genres / country enforced in pools()); guests see untargeted ads only.
+router.get('/', generalLimiter, optionalAuth,
   validate(z.object({ query: z.object({ placement: z.string().max(40).optional(), slot: z.string().max(80).optional() }).strict() })),
-  async (req, res) => base.wrap(res, async () => ads.inventory(req.valid.query.placement, req.valid.query.slot)));
+  async (req, res) => base.wrap(res, async () => ads.inventory(
+    req.valid.query.placement, req.valid.query.slot,
+    { userId: req.user && req.user.id, country: countryOf(req) })));
 
 // placement map for consoles + clients (kill switches, slot flags)
 router.get('/placements', generalLimiter,
