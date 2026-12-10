@@ -25,7 +25,7 @@
     .dc-badge.update{background:#ff2d55;color:#fff}
     .dc-rank{position:absolute;top:5px;left:5px;width:18px;height:18px;border-radius:5px;background:#ff2d55;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}
     .dc-scard-title{font-size:10.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
-    .dc-scard-author{font-size:9.5px;color:#8e8e93;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;display:inline-block;cursor:pointer}
+    .dc-scard-author{font-size:9.5px;color:#8e8e93;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px;display:inline-block;max-width:100%;vertical-align:top;cursor:pointer}
     .dc-scard-meta{font-size:9.5px;color:#8e8e93;font-weight:500}
     /* Category under the card — plain text, platform red, no emoji. */
     .dc-scard-cat{font-size:9.5px;color:var(--acc,var(--pink,#ff0050));font-weight:700;
