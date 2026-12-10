@@ -778,7 +778,7 @@
           renderChList();
           setTimeout(function () { toast('Guest unlock lasts this visit only — sign in to keep it forever.'); }, 2800);
         },
-        onQuit: function () { toast('Ad not finished — no unlock'); },
+        onQuit: function () { toast('Ad not finished or unavailable — no unlock'); },
       });
       return;
     }

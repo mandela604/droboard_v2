@@ -5,8 +5,8 @@
 
    Usage:
      DroboardRewardedAd.show({
-       ads: [{ type:'banner'|'native', ad:{...} }], // optional inventory;
-                                                // house promo when empty
+       ads: [{ type:'banner'|'native', ad:{...} }], // manually configured house inventory;
+                                                // no inventory = no show, no credit
        seconds: 5,                             // countdown length
        rewardLabel: 'Watch to the end to earn your unlock',
        onComplete: function () {},             // full view watched
@@ -229,10 +229,12 @@
       var cb = ok ? opts.onComplete : opts.onQuit;
       if (typeof cb === 'function') { try { cb(); } catch (e) {} }
     }
-    // No fill or SDK error: keep today's behaviour (house overlay), so an
-    // ad-network outage never blocks a chapter unlock or a coin task.
+    // No fill or SDK error: fall back to the house overlay ONLY when the
+    // caller supplied a manually configured creative. With no inventory
+    // configured there is no free credit — the view quits without reward.
     function fallback() {
       if (done) return;
+      if (!_pickCreative(opts.ads)) { finish(false); return; }
       done = true;
       cleanup();
       webShow(opts);
@@ -270,6 +272,12 @@
     opts = opts || {};
     var P = admobPlugin();
     if (P) { showNative(opts, P); return; }
+    if (!_pickCreative(opts.ads)) {
+      // Web/PWA has no AdMob. Without a manually configured house creative
+      // there is nothing to watch, so no show and no credit.
+      if (typeof opts.onQuit === 'function') { try { opts.onQuit(); } catch (e) {} }
+      return;
+    }
     webShow(opts);
   }
 
