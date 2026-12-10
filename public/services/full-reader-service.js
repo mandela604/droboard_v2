@@ -756,11 +756,34 @@
     });
   }
   function watchAdsUnlock() {
-    if (window.RequireAuth && !RequireAuth.ensure('unlock chapters by watching ads')) return;
-    if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
     const chs = SEASONS_DATA[curSeasonIdx].chs;
     const ch = chs[curChIdx];
-    if (!ch || !ch.liveId) { toast("This chapter cannot be unlocked with ads"); return; }
+    if (!ch) { toast("This chapter cannot be unlocked with ads"); return; }
+    var guest = window.RequireAuth ? RequireAuth.isGuest()
+      : (window.AuthSession ? AuthSession.isGuest() : false);
+    if (guest) {
+      // Ephemeral guest unlock (see scroll reader): watch -> read now ->
+      // rewatch next visit. Nothing is saved server-side.
+      if (!window.DroboardRewardedAd) { toast("Ads unavailable right now"); return; }
+      window.DroboardRewardedAd.show({
+        ads: fullAdInventory(),
+        seconds: 15,
+        rewardLabel: 'Watch to the end to read this chapter now',
+        onComplete: function () {
+          if (ch.liveId) OWNED_IDS.add(String(ch.liveId));
+          markUnlockRange(curSeasonIdx, curChIdx, 1, 'ads');
+          ch.state = "current";
+          toast("Unlocked!");
+          renderChapterView(curSeasonIdx, curChIdx);
+          renderChList();
+          setTimeout(function () { toast('Guest unlock lasts this visit only — sign in to keep it forever.'); }, 2800);
+        },
+        onQuit: function () { toast('Ad not finished — no unlock'); },
+      });
+      return;
+    }
+    if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
+    if (!ch.liveId) { toast("This chapter cannot be unlocked with ads"); return; }
     RewardedUnlock.watchAndUnlock({
       bookId: storyIdNow(),
       chapterId: ch.liveId,

@@ -495,10 +495,32 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
     });
   }
   function watchAdsUnlock(chN) {
-    if (window.RequireAuth && !RequireAuth.ensure('unlock chapters by watching ads')) return;
-    if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
     const ch = (DATA.chapters || []).find(function (c) { return +c.n === +chN; });
-    if (!ch || !ch.liveId) { toast("This chapter cannot be unlocked with ads"); return; }
+    if (!ch) { toast("This chapter cannot be unlocked with ads"); return; }
+    var guest = window.RequireAuth ? RequireAuth.isGuest()
+      : (window.AuthSession ? AuthSession.isGuest() : false);
+    if (guest) {
+      // Ephemeral guest unlock: watch -> read now -> rewatch next visit.
+      // Nothing is saved server-side and ST is rebuilt from server DATA on
+      // every load, so the chapter locks again next visit. Signing in
+      // switches to the permanent server-backed unlock below.
+      if (!window.DroboardRewardedAd) { toast("Ads unavailable right now"); return; }
+      window.DroboardRewardedAd.show({
+        ads: readerAdInventory(),
+        seconds: 15,
+        rewardLabel: 'Watch to the end to read this chapter now',
+        onComplete: function () {
+          if (ch.liveId) OWNED_IDS.add(String(ch.liveId));
+          markUnlockMode(chN, 1, 'ads');
+          unlockChapters(chN, 1);
+          setTimeout(function () { toast('Guest unlock lasts this visit only — sign in to keep it forever.'); }, 2800);
+        },
+        onQuit: function () { toast('Ad not finished — no unlock'); },
+      });
+      return;
+    }
+    if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }
+    if (!ch.liveId) { toast("This chapter cannot be unlocked with ads"); return; }
     RewardedUnlock.watchAndUnlock({
       bookId: DATA.id,
       chapterId: ch.liveId,
