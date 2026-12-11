@@ -415,7 +415,19 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
         : '';
       const paras = ch.paras.map(p => "<p>" + esc(p) + "</p>").join("");
       // Replace the placeholder label with the real required-ads count.
-      if (window.RewardedUnlock && ch.liveId) {
+      // Guests read the book's configured count from LIVE_BOOK (the server
+      // progress endpoint needs an account and would otherwise mask it as 0/1).
+      var guestLabel = window.RequireAuth ? RequireAuth.isGuest()
+        : (window.AuthSession ? AuthSession.isGuest() : false);
+      if (guestLabel) {
+        var greq = Math.max(1, Number((LIVE_BOOK && LIVE_BOOK.adsPerChapter) || 1));
+        setTimeout(function () {
+          var glbl = document.getElementById("adprog-" + ch.n);
+          var gsub = document.getElementById("adsub-" + ch.n);
+          if (glbl) glbl.textContent = "0/" + greq;
+          if (gsub) gsub.textContent = greq + " ad" + (greq === 1 ? "" : "s") + " to unlock this chapter free";
+        }, 0);
+      } else if (window.RewardedUnlock && ch.liveId) {
         setTimeout(function () {
           RewardedUnlock.progress(DATA.id, ch.liveId).then(function (p) {
             var lbl = document.getElementById("adprog-" + ch.n);
@@ -505,18 +517,31 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
       // every load, so the chapter locks again next visit. Signing in
       // switches to the permanent server-backed unlock below.
       if (!window.DroboardRewardedAd) { toast("Ads unavailable right now"); return; }
-      window.DroboardRewardedAd.show({
-        ads: readerAdInventory(),
-        seconds: 15,
-        rewardLabel: 'Watch to the end to read this chapter now',
-        onComplete: function () {
-          if (ch.liveId) OWNED_IDS.add(String(ch.liveId));
-          markUnlockMode(chN, 1, 'ads');
-          unlockChapters(chN, 1);
-          setTimeout(function () { toast('Guest unlock lasts this visit only — sign in to keep it forever.'); }, 2800);
-        },
-        onQuit: function () { toast('Ad not finished or unavailable — no unlock'); },
-      });
+      var greqN = Math.max(1, Number((LIVE_BOOK && LIVE_BOOK.adsPerChapter) || 1));
+      var gdone = 0;
+      (function playNext() {
+        window.DroboardRewardedAd.show({
+          ads: readerAdInventory(),
+          seconds: 15,
+          rewardLabel: 'Watch to the end (' + (gdone + 1) + ' of ' + greqN + ') to read this chapter now',
+          onComplete: function () {
+            gdone++;
+            if (gdone < greqN) {
+              var lbl2 = document.getElementById("adprog-" + chN);
+              var sub2 = document.getElementById("adsub-" + chN);
+              if (lbl2) lbl2.textContent = gdone + "/" + greqN;
+              if (sub2) sub2.textContent = gdone + " of " + greqN + " ads watched";
+              playNext();
+              return;
+            }
+            if (ch.liveId) OWNED_IDS.add(String(ch.liveId));
+            markUnlockMode(chN, 1, 'ads');
+            unlockChapters(chN, 1);
+            setTimeout(function () { toast('Guest unlock lasts this visit only — sign in to keep it forever.'); }, 2800);
+          },
+          onQuit: function () { toast('Ad not finished or unavailable — no unlock'); },
+        });
+      })();
       return;
     }
     if (!window.RewardedUnlock) { toast("Ads unavailable right now"); return; }

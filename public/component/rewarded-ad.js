@@ -185,6 +185,8 @@
         count.classList.add('done');
         cta.disabled = false;
         cta.textContent = 'Done — claim reward';
+        // Auto-claim: reaching zero IS the completed view. No second tap.
+        setTimeout(function () { if (_opts) _finish(true); }, 600);
       } else {
         count.textContent = left;
       }
@@ -268,14 +270,22 @@
     }).catch(function () { fallback(); });
   }
 
+  var _active = false;
   function show(opts) {
+    // One ad at a time: a second tap while an ad is loading/playing is
+    // ignored instead of stacking a second flow (the "tap twice" bug).
+    if (_active) return;
     opts = opts || {};
+    _active = true;
+    var _oc = opts.onComplete, _oq = opts.onQuit;
+    opts.onComplete = function () { _active = false; if (typeof _oc === 'function') { try { _oc(); } catch (e) {} } };
+    opts.onQuit = function () { _active = false; if (typeof _oq === 'function') { try { _oq(); } catch (e) {} } };
     var P = admobPlugin();
     if (P) { showNative(opts, P); return; }
     if (!_pickCreative(opts.ads)) {
       // Web/PWA has no AdMob. Without a manually configured house creative
       // there is nothing to watch, so no show and no credit.
-      if (typeof opts.onQuit === 'function') { try { opts.onQuit(); } catch (e) {} }
+      opts.onQuit();
       return;
     }
     webShow(opts);
