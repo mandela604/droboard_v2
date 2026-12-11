@@ -21,13 +21,13 @@
   /* ── AdMob (native app only) ────────────────────────────────────────
      The website/PWA keeps the house overlay below. Inside the Capacitor
      APK this file shows a real Google AdMob rewarded video instead, and
-     falls back to the house overlay when AdMob has no fill.
+     falls back to a manually configured house overlay only, never a free credit.
 
      ADMOB_TEST=true swaps in Google's sample units (they show a "Test Ad"
      label and pay nothing) — use it on a debug build. Production uses the
      Droboard app's real units. The App ID also lives in
      android/app/src/main/res/values/strings.xml and must be the same app. */
-  var ADMOB_TEST = false;
+  var ADMOB_TEST = true; // TEMPORARY TESTING — flip back to false BEFORE Play release
   var ADMOB_REWARDED_ID = ADMOB_TEST
     ? 'ca-app-pub-3940256099942544/5224354917'      // Google test rewarded ad
     : 'ca-app-pub-2005931781386288/1126738505';     // Droboard "Chapter Unlock Reward"
