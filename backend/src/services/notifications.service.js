@@ -41,35 +41,92 @@ async function pageRowsAllowed(userId) {
   catch (e) { return false; }
 }
 
+// New @droboard post alerts are one story told many times: collapse them
+// into a single "@droboard · N new posts" row at read time. Stored rows are
+// untouched (audit kept); only the presentation groups them.
+const PAGE_POST_NEW_RX = /^page-post:/;
+function isPagePostNew(row) {
+  return row && row.type === 'page_post' && PAGE_POST_NEW_RX.test(String(row.key || ''));
+}
+function groupPagePostNews(rows) {
+  const out = [];
+  let group = null;
+  for (const raw of rows) {
+    const row = Object.assign({}, raw, { payload: Object.assign({}, raw.payload || {}) });
+    if (isPagePostNew(row)) {
+      if (!group) {
+        group = { row, count: 0, unread: false };
+        out.push(row);
+      }
+      group.count += 1;
+      group.unread = group.unread || !!row.unread;
+      continue;
+    }
+    out.push(row);
+  }
+  if (group) {
+    group.row.unread = group.unread;
+    group.row.payload.count = group.count;
+    if (group.count > 1) group.row.title = '@droboard · ' + group.count + ' new posts';
+  }
+  return out;
+}
+async function groupedUnreadCount(userId, allowed) {
+  const base = { recipientId: userId, unread: true };
+  if (!allowed) return Notification.countDocuments({ ...base, type: { $ne: 'page_post' } });
+  const [total, newPosts] = await Promise.all([
+    Notification.countDocuments(base),
+    Notification.countDocuments({ ...base, type: 'page_post', key: PAGE_POST_NEW_RX }),
+  ]);
+  return total - newPosts + (newPosts > 0 ? 1 : 0);
+}
+
 async function list({ userId, unread, page, limit }) {
+  const allowed = await pageRowsAllowed(userId);
   const filter = { recipientId: userId };
-  if (!(await pageRowsAllowed(userId))) filter.type = { $ne: 'page_post' };
+  if (!allowed) filter.type = { $ne: 'page_post' };
   if (unread === 'true' || unread === true) filter.unread = true;
   const pg = Math.max(1, parseInt(page, 10) || 1);
   const lim = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
-  const [rows, total, unreadCount] = await Promise.all([
+  const [rows, totalRaw, groupedUnread] = await Promise.all([
     Notification.find(filter).sort({ createdAt: -1 }).skip((pg - 1) * lim).limit(lim).lean(),
     Notification.countDocuments(filter),
-    Notification.countDocuments({ ...filter, unread: true }),
+    groupedUnreadCount(userId, allowed),
   ]);
-  return { items: rows.map(shape), total, unreadCount, page: pg, limit: lim };
+  let total = totalRaw;
+  if (allowed) {
+    const newTotal = await Notification.countDocuments({ ...filter, type: 'page_post', key: PAGE_POST_NEW_RX });
+    if (newTotal > 1) total = Math.max(0, totalRaw - (newTotal - 1));
+  }
+  return { items: groupPagePostNews(rows).map(shape), total, unreadCount: groupedUnread, page: pg, limit: lim };
 }
 
 async function unreadCount(userId) {
+  const allowed = await pageRowsAllowed(userId);
   const filter = { recipientId: userId, unread: true };
-  if (!(await pageRowsAllowed(userId))) filter.type = { $ne: 'page_post' };
+  if (!allowed) filter.type = { $ne: 'page_post' };
   // The bell paints its count blue when a chat is in there, so the split has to
   // come from the server — the client only holds the current page of rows.
   const [count, chats] = await Promise.all([
-    Notification.countDocuments(filter),
-    Notification.countDocuments({ ...filter, type: 'direct_message' }),
+    groupedUnreadCount(userId, allowed),
+    Notification.countDocuments({ recipientId: userId, unread: true, type: 'direct_message' }),
   ]);
   return { count, chats };
 }
 
 async function markRead({ userId, id }) {
-  if (id) await Notification.updateOne({ id, recipientId: userId }, { unread: false });
-  else await Notification.updateMany({ recipientId: userId, unread: true }, { unread: false });
+  if (id) {
+    const one = await Notification.findOne({ id, recipientId: userId }).select('type key').lean();
+    if (one && isPagePostNew(one)) {
+      // Opening the grouped "@droboard · N new posts" row sees the whole bundle.
+      await Notification.updateMany(
+        { recipientId: userId, type: 'page_post', key: PAGE_POST_NEW_RX, unread: true },
+        { unread: false }
+      );
+    } else {
+      await Notification.updateOne({ id, recipientId: userId }, { unread: false });
+    }
+  } else await Notification.updateMany({ recipientId: userId, unread: true }, { unread: false });
   return { ok: true };
 }
 
@@ -79,6 +136,16 @@ async function markRead({ userId, id }) {
 async function patchOne({ userId, id, read, deleted }) {
   if (deleted === true) { await Notification.deleteOne({ id, recipientId: userId }); return { ok: true, deleted: true }; }
   if (read === true || read === false) {
+    if (read === true) {
+      const one = await Notification.findOne({ id, recipientId: userId }).select('type key').lean();
+      if (one && isPagePostNew(one)) {
+        await Notification.updateMany(
+          { recipientId: userId, type: 'page_post', key: PAGE_POST_NEW_RX, unread: true },
+          { unread: false }
+        );
+        return { ok: true };
+      }
+    }
     await Notification.updateOne({ id, recipientId: userId }, { unread: !read });
     return { ok: true };
   }
