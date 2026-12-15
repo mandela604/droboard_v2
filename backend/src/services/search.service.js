@@ -23,7 +23,41 @@ function compact(n) {
 }
 
 function escapeRx(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-function likeRx(s) { return { $regex: escapeRx(s), $options: 'i' }; }
+
+// Split a query on punctuation/whitespace so "The Alphas Enemy" becomes three
+// tokens. Order-independent: every token must match somewhere in the record.
+function tokenize(s) {
+  return String(s || '').toLowerCase().split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean).slice(0, 10);
+}
+
+// Case-insensitive, punctuation-tolerant token regex: the token "alphas"
+// matches "ALPHA'S" because punctuation may sit between its letters.
+function tokenRx(tok) {
+  const body = String(tok).split('').map(escapeRx).join('[^\\p{L}\\p{N}]*');
+  return { $regex: body, $options: 'i' };
+}
+
+// One AND clause per token; each token may match any of the listed fields.
+function tokenAnd(tokens, fields) {
+  return tokens.map(t => {
+    const rx = tokenRx(t);
+    return { $or: fields.map(f => ({ [f]: rx })) };
+  });
+}
+
+// Books by an author whose username/full name matches every token.
+async function authorIdsForTokens(tokens) {
+  if (!tokens.length) return [];
+  const users = await User.find({ $and: tokenAnd(tokens, ['username', 'fullName']) })
+    .select('id _id').limit(300).lean();
+  const out = [];
+  users.forEach(u => {
+    if (u.id) out.push(String(u.id));
+    if (u._id) out.push(String(u._id));
+  });
+  return out;
+}
 
 function keywordList() {
   const words = [];
@@ -189,10 +223,22 @@ async function boardsSection(limit) {
 
 // ── search pools ───────────────────────────────────────────────────────
 
+const STORY_FIELDS = ['title', 'genre', 'synopsis', 'tags', 'tropes'];
+
 async function poolStories(query, lim, type) {
-  if (type && type !== 'stories' && type !== 'books') return [];
-  const rx = likeRx(query);
-  const rows = await Book.find({ status: READABLE, $or: [{ title: rx }, { genre: rx }, { synopsis: rx }] })
+  // 'all' (no filter) and legacy 'books' are accepted; 'tags' narrows the
+  // match to the story's tags/tropes only.
+  if (type && type !== 'all' && type !== 'stories' && type !== 'books' && type !== 'tags') return [];
+  const tokens = tokenize(query);
+  if (!tokens.length) return [];
+  const tagsOnly = type === 'tags';
+  const fields = tagsOnly ? ['tags', 'tropes'] : STORY_FIELDS;
+  const or = [{ $and: tokenAnd(tokens, fields) }];
+  if (!tagsOnly) {
+    const authorIds = await authorIdsForTokens(tokens);
+    if (authorIds.length) or.push({ authorId: { $in: authorIds } });
+  }
+  const rows = await Book.find({ status: READABLE, $or: or })
     .sort({ reads: -1 }).limit(lim * 2)
     .select('id title genre cover reads likes synopsis authorId').lean();
   const authors = await loadAuthors(rows.map(r => r.authorId));
@@ -213,18 +259,20 @@ async function poolStories(query, lim, type) {
 }
 
 async function poolWriters(query, lim, type, viewerId) {
-  if (type && type !== 'writers' && type !== 'users') return [];
-  const rx = likeRx(query);
-  const rows = await User.find({ status: 'active', $or: [{ username: rx }, { fullName: rx }, { bio: rx }] })
+  if (type && type !== 'all' && type !== 'writers' && type !== 'users') return [];
+  const tokens = tokenize(query);
+  if (!tokens.length) return [];
+  const rows = await User.find({ status: 'active', $and: tokenAnd(tokens, ['username', 'fullName', 'bio']) })
     .sort({ followerCount: -1 }).limit(lim * 2)
     .select('id username fullName avatar genres bio roles followerCount').lean();
   return shapeWriters(rows.slice(0, lim), { viewerId, withType: true });
 }
 
 async function poolBoards(query, lim, type) {
-  if (type && type !== 'boards') return [];
-  const rx = likeRx(query);
-  const rows = await Category.find({ status: 'active', $or: [{ name: rx }, { desc: rx }, { tagline: rx }] })
+  if (type && type !== 'all' && type !== 'boards') return [];
+  const tokens = tokenize(query);
+  if (!tokens.length) return [];
+  const rows = await Category.find({ status: 'active', $and: tokenAnd(tokens, ['name', 'desc', 'tagline']) })
     .sort({ membersCount: -1 }).limit(lim).select('id name desc tagline icon').lean();
   return rows.map(c => ({
     id: c.id, type: 'board', name: c.name,
@@ -235,11 +283,12 @@ async function poolBoards(query, lim, type) {
 }
 
 async function poolDebates(query, lim, type) {
-  if (type && type !== 'debates') return [];
-  const rx = likeRx(query);
+  if (type && type !== 'all' && type !== 'debates') return [];
+  const tokens = tokenize(query);
+  if (!tokens.length) return [];
   const rows = await Post.find({
     type: 'debate',
-    $or: [{ 'debateData.motion': rx }, { 'debateData.question': rx }, { text: rx }],
+    $and: tokenAnd(tokens, ['debateData.motion', 'debateData.question', 'text']),
   }).sort({ createdAt: -1 }).limit(lim)
     .select('id authorId text debateData likesCount commentsCount').lean();
   const authors = await loadAuthors(rows.map(r => r.authorId));
