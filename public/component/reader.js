@@ -629,6 +629,14 @@ function _renderRxSlot(story) {
   function _closeInsufficientBalance() { document.getElementById('drdBalOv').classList.remove('open'); }
 
   function _openBuyCoins(retryFn) {
+    // Web readers go straight to the real Store (real catalog + payment).
+    // The in-reader sheet only remains for the app build's native IAP,
+    // whose demo pack prices never matched the live catalog.
+    if (!window.DroboardIAP) {
+      _pendingBuyRetry = null;
+      window.location.href = '/Pages/store.html';
+      return;
+    }
     _pendingBuyRetry = retryFn || null;
     if (window.DroboardCurrency) DroboardCurrency.refresh();
     _renderCoinPackages();
