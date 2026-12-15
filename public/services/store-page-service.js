@@ -116,38 +116,21 @@
       ${chips.length ? '<div class="balance-split">' + chips.join('') + '</div>' : ''}`;
   }
 
-  /* ── Store price in the reader's own currency ─────────────── */
-  /* The catalog carries a ladder per item ({NGN, USD, GBP}). The reader's
-     currency comes from DroboardCurrency (geo, cached 7 days), and resolve()
-     refuses to substitute another currency — when a leg is missing we fall
-     back to the server's naira string rather than inventing a price. */
+  /* ── Store prices are shown and charged in naira ─────────────── */
+  /* The store is priced in NGN for every reader. Geo detection defaults to
+     USD when it cannot answer (and mis-detects on some networks), which made
+     Nigerian readers see dollars after tapping the coin pill in the reader.
+     The NGN leg (or the server's naira price string) is the only leg used. */
   function readerPrice(item) {
-    const C = window.DroboardCurrency;
-    // No country yet = geo has not answered. The reader currency defaults to
-    // USD in that state, and quoting dollars to a naira reader is worse than
-    // showing the server's own price, so wait for geo before switching.
-    if (C && typeof C.resolve === 'function' && C.get && C.get().country) {
-      try {
-        const r = C.resolve(item);
-        if (r && r.ok && r.currency && r.price) return String(r.price);
-      } catch (e) {}
-    }
-    return item.price || '';
+    const leg = item && item.prices && item.prices.NGN ? String(item.prices.NGN) : '';
+    return leg || (item && item.price) || '';
   }
 
-  /* What the provider will actually charge, in the currency shown. */
+  /* What the provider will actually charge — always naira, matching the
+     price shown above and the backend's NGN leg verification. */
   function chargeFor(item) {
-    const C = window.DroboardCurrency;
-    if (C && typeof C.resolve === 'function' && C.get && C.get().country) {
-      try {
-        const r = C.resolve(item);
-        const n = r && r.ok && r.currency ? parseFloat(String(r.price).replace(/[^0-9.]/g, '')) : NaN;
-        if (isFinite(n) && n > 0) {
-          return { amount: n, currency: String(r.currency).toUpperCase(), price: String(r.price) };
-        }
-      } catch (e) {}
-    }
-    return { amount: ngnOf(item), currency: 'NGN', price: item.price || '' };
+    const leg = item && item.prices && item.prices.NGN ? String(item.prices.NGN) : '';
+    return { amount: ngnOf(item), currency: 'NGN', price: leg || (item && item.price) || '' };
   }
 
   function renderPacks(packs) {
@@ -195,12 +178,7 @@
   function wasPrice(s) {
     const n = Number(s && s.originalPriceNGN) || 0;
     if (!(n > 0)) return '';
-    let cur = 'NGN';
-    try {
-      const g = window.DroboardCurrency && typeof DroboardCurrency.get === 'function' && DroboardCurrency.get();
-      if (g && g.reader) cur = String(g.reader).toUpperCase();
-    } catch (e) {}
-    if (cur !== 'NGN') return ''; // we only store an NGN "was" price — never invent other FX
+    // Store prices are NGN now, so the NGN "was" price always matches.
     return '<s style="color:var(--muted,#999);font-weight:500;font-size:.85em;margin-right:6px">₦'
       + n.toLocaleString('en-US') + '</s> ';
   }
