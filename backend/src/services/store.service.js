@@ -25,7 +25,6 @@ const SEED_GIFTS = [
 ];
 const SEED_REWARDS = [
   { code: 'ad1', action: 'Watch Ad', type: 'watch_ad', coins: 10, cooldown: '5 min', status: 'active' },
-  { code: 'ad2', action: 'Daily Check-in', type: 'checkin', coins: 25, cooldown: '24 hr', status: 'active' },
 ];
 
 const SEED_BUNDLES = [
