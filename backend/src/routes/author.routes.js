@@ -167,10 +167,11 @@ router.post('/contracts/:contractId/decline', writeLimiter, audit('author.contra
   })), ctrl.declineContract);
 
 // Writer badge: same identity form, usable before any contract exists. The
-// author center is gated to writers at the page level (api-config.js gate),
-// so only a writer should reach this endpoint — keep the server guard too.
+// author center gate is WRITER_ROLES (writer/senior_editor/chief_editor/
+// admin, api-config.js) — the submit guard must match it exactly, or staff
+// editors who legitimately reach the form get a bare 403 on submit.
 router.get('/verification', generalLimiter, ctrl.verification);
-router.post('/verification', requireRole('writer'), writeLimiter, audit('author.verification.submit'),
+router.post('/verification', requireRole('writer', 'senior_editor', 'chief_editor', 'admin'), writeLimiter, audit('author.verification.submit'),
   idUploadMw, jsonDataMw,
   validate(z.object({ body: z.object({ kyc }).strict() })), ctrl.submitVerification);
 
