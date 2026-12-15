@@ -54,7 +54,7 @@
   var VALID = ['NGN', 'USD', 'GBP'];
 
   var _country = '';
-  var _geoCurrency = 'USD';
+  var _geoCurrency = '';
   // Staff/reporting currency (what the converters below use). Resolved from
   // the admin setting only — see _retarget().
   var _currency = 'NGN';
@@ -234,7 +234,7 @@
   }
   // Reader-facing prices always follow the reader's own location. The admin
   // lock is a staff preference and deliberately does not reach this.
-  function _readerCur() { return _geoCurrency || 'USD'; }
+  function _readerCur() { return _geoCurrency || 'NGN'; }
   function _applyCountry(code) {
     if (!code) return;
     _country = code;
@@ -350,11 +350,21 @@
       }).catch(function () { if (_STRICT) _backendDown(); return _currency; });
     }
     return new Promise(function (resolve) {
+      function done() { liveLadders().then(resolve); }
+      function applied(code) { _applyCountry(code); _saveGeo(code); _notify(); }
       _getJson('https://ipapi.co/json/', 4000).then(function (j) {
         var code = j && j.country_code ? String(j.country_code).toUpperCase() : null;
-        if (code) { _applyCountry(code); _saveGeo(code); _notify(); }
-        liveLadders().then(resolve);
-      }).catch(function () { liveLadders().then(resolve); });
+        if (code) applied(code);
+        done();
+      }).catch(function () {
+        // ipapi is intermittently blocked/CORS-denied; geojs is the fallback
+        // so a failed lookup still lands on the reader's real currency.
+        _getJson('https://get.geojs.io/v1/ip/geo.json', 4000).then(function (j) {
+          var code = j && (j.country_code || (typeof j.country === 'string' && j.country.length === 2 ? j.country : null));
+          if (code) applied(String(code).toUpperCase());
+          done();
+        }).catch(done);
+      });
     });
   }
   function refresh() { if (!_ready) init(); }

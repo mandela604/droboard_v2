@@ -648,7 +648,7 @@ function _renderRxSlot(story) {
           <div class="drd-pkg-coins"><i class="fas fa-coins"></i> ${_fmtN(p.coins)}</div>
           ${p.bonus ? `<div class="drd-pkg-bonus">+${p.bonus} bonus coins</div>` : ''}
         </div>
-        <div class="drd-pkg-right"><div class="drd-pkg-price">${(p.prices && p.prices.NGN ? p.prices.NGN : '₦' + _fmtN(p.price))}</div></div>
+        <div class="drd-pkg-right"><div class="drd-pkg-price">${(window.DroboardCurrency ? DroboardCurrency.priceFor({ id: p.storeProductId, prices: p.prices, price: p.price }) : '₦' + _fmtN(p.price))}</div></div>
       </div>`).join('');
   }
   function _setBuyLoading(loading) {
@@ -667,12 +667,14 @@ function _renderRxSlot(story) {
     if (_buyPurchasing) return;
     const p = COIN_PACKAGES[i];
     if (!p) return;
-    // Reader buy-coins pricing is naira-only (matches the Store): require an
-    // NGN leg (or a numeric naira price), never a geo-resolved foreign price.
-    const ngnLeg = p.prices && p.prices.NGN ? String(p.prices.NGN).replace(/[^0-9.]/g, '') : '';
-    if (!ngnLeg && !(Number(p.price) > 0)) {
-      _toast('Price unavailable');
-      return;
+    // Strict pricing: never charge without an exact local price.
+    if (window.DroboardCurrency) {
+      const r = DroboardCurrency.resolve({ id: p.storeProductId, prices: p.prices, price: p.price });
+      if (!r.ok) {
+        try { console.error('[DroboardCurrency]', r.error, r.product || '', r.currency || ''); } catch (e) {}
+        _toast('Price unavailable in your region (' + r.error + ')');
+        return;
+      }
     }
     if (typeof _hooks.onBuyCoins === 'function') {
       _setBuyLoading(true);
