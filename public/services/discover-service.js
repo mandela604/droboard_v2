@@ -556,14 +556,12 @@
 
     // Render every row exactly as the backend returned it. No field is
     // stripped, zeroed, re-scored or re-ordered in the browser.
-    if (window.StorySpotlight) StorySpotlight.render(document.getElementById('topRatedRow'), data.topRated, { flip: false, emptyText: 'No top rated stories yet.' });
-    else DiscoverCard.renderRow('topRatedRow', data.topRated, 'No top rated stories yet.');
+    DiscoverCard.renderRow('topRatedRow', data.topRated, 'No top rated stories yet.');
     DiscoverCard.renderRow('romanceRow', data.topRomance, 'No romance picks right now.');
     DiscoverCard.renderRow('trendingRow', data.trending, 'Nothing trending right now.');
     DiscoverCard.renderRow('newRow', data.newReleases, 'No new releases yet.');
     DiscoverCard.renderRow('shortRow', data.shortStories, 'No short stories yet.');
-    if (window.StorySpotlight) StorySpotlight.render(document.getElementById('editorRow'), data.editorsPicks, { flip: true, emptyText: "No editor's picks yet." });
-    else DiscoverCard.renderRow('editorRow', data.editorsPicks, "No editor's picks yet.");
+    DiscoverCard.renderRow('editorRow', data.editorsPicks, "No editor's picks yet.");
     DiscoverCard.renderRow('recRow', data.recommended, 'No recommendations yet.');
     DiscoverCard.renderRow('completeRow', data.complete, 'No completed stories yet.');
     DiscoverCard.renderRow('updatedRow', data.recentlyUpdated, 'No recent updates.');
