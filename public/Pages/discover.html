@@ -180,7 +180,7 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
     <div class="hero-wrap"><div class="hero"><div class="hero-img is-on" id="heroImg"></div><div class="hero-img" id="heroImg2"></div><div class="hero-scrim"></div><div class="hero-body"><div class="hero-badge"><i class="fas fa-fire" style="font-size:9px"></i> TRENDING</div><div class="hero-title" id="heroTitle"></div><div class="hero-author" id="heroAuthor"></div><div class="hero-tags" id="heroTags"></div></div></div></div>
     <div class="hero-dots" id="heroDots"></div>
 
-    <section class="section"><div class="sec-head"><h2 class="sec-title">Top Rated</h2><button class="view-all" data-browse-trigger data-browse-title="Top Rated" data-browse-section="top_rated">View All ›</button></div><div class="h-row" id="topRatedRow"></div></section>
+    <section class="section"><div class="sec-head"><h2 class="sec-title">Top Rated</h2><button class="view-all" data-browse-trigger data-browse-title="Top Rated" data-browse-section="top_rated">View All ›</button></div><div id="topRatedRow" data-story-spotlight="topRated"></div></section>
     <div data-install-banner></div>
     <!-- MINI BANNER slot 1 of 3 ── right after Continue Reading (format pinned to minibanner) -->
     <div data-ad-slot="discover:banner-top" data-ad-format="minibanner" style="background:var(--card);padding:2px 16px 4px"></div>
@@ -192,7 +192,7 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
     <!-- MINI BANNER slot 2 of 3 ── after New Releases (format pinned to minibanner) -->
     <div data-ad-slot="discover:inline-banner" data-ad-format="minibanner" style="background:var(--card);padding:2px 16px 4px"></div>
     <div data-install-banner></div>
-    <section class="section"><div class="sec-head"><h2 class="sec-title">Editor's Picks</h2><button class="view-all" data-browse-trigger data-browse-title="Editor's Picks" data-browse-section="editors_picks">View All ›</button></div><div class="h-row" id="editorRow"></div></section>
+    <section class="section"><div class="sec-head"><h2 class="sec-title">Editor's Picks</h2><button class="view-all" data-browse-trigger data-browse-title="Editor's Picks" data-browse-section="editors_picks">View All ›</button></div><div id="editorRow" data-story-spotlight="editorsPicks" data-spotlight-flip="1"></div></section>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Popular Genres</h2></div><div class="genre-grid" id="genreGrid"></div></section>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Recommended For You</h2><button class="view-all" data-browse-trigger data-browse-title="Recommended For You" data-browse-section="recommended" data-browse-tune>View All ›</button></div><div class="h-row" id="recRow"></div></section>
     <section class="section"><div class="sec-head"><h2 class="sec-title">Complete Stories</h2><button class="view-all" data-browse-trigger data-browse-title="Complete Stories" data-browse-section="complete">View All ›</button></div><div class="h-row" id="completeRow"></div></section>
@@ -225,10 +225,11 @@ img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
     <script src="../services/people-service.js?v=4"></script>
     <script src="../services/status-service.js?v=14"></script>
     <script src="../component/writers-row.js?v=3"></script>
-    <script src="../services/discover-service.js?v=17"></script>
+    <script src="../services/discover-service.js?v=18"></script>
 <script src="../component/bottom-nav.js"></script>
 <script src="../component/search-overlay.js?v=5"></script>
 <script src="../component/discover-card.js?v=13"></script>
+<script src="../component/story-spotlight.js?v=1"></script>
 <script src="../component/browse-overlay.js?v=22"></script>
 <script>DiscoverPage.init();</script>
 <script src="../shared/theme-chrome.js"></script>
