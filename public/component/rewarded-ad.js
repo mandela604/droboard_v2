@@ -27,7 +27,7 @@
      label and pay nothing) — use it on a debug build. Production uses the
      Droboard app's real units. The App ID also lives in
      android/app/src/main/res/values/strings.xml and must be the same app. */
-  var ADMOB_TEST = true; // TEMPORARY TESTING — flip back to false BEFORE Play release
+  var ADMOB_TEST = false;
   var ADMOB_REWARDED_ID = ADMOB_TEST
     ? 'ca-app-pub-3940256099942544/5224354917'      // Google test rewarded ad
     : 'ca-app-pub-2005931781386288/1126738505';     // Droboard "Chapter Unlock Reward"
@@ -219,6 +219,57 @@
     return _admobReady;
   }
 
+  var _prepared = false;
+  var _preparing = null;
+  var _loadingEl = null;
+
+  function _setLoading(on) {
+    try {
+      if (on) {
+        if (!_loadingEl) {
+          _loadingEl = document.createElement('div');
+          _loadingEl.id = 'admobLoading';
+          _loadingEl.style.cssText = 'position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font:600 15px system-ui,sans-serif';
+          _loadingEl.innerHTML = '<div style="background:rgba(20,20,28,.92);padding:14px 22px;border-radius:999px">Loading your ad…</div>';
+          document.body.appendChild(_loadingEl);
+        }
+        _loadingEl.style.display = 'flex';
+      } else if (_loadingEl) {
+        _loadingEl.style.display = 'none';
+      }
+    } catch (e) {}
+  }
+
+  function prepareOnce(P) {
+    return P.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_TEST });
+  }
+
+  // Load once (deduped): preload() calls this early so a tap shows instantly;
+  // show() reuses the in-flight promise instead of stacking a second load.
+  function ensurePrepared(P) {
+    if (_prepared) return Promise.resolve();
+    if (_preparing) return _preparing;
+    _preparing = admobReady(P).then(function () {
+      return prepareOnce(P).catch(function () {
+        // One retry for transient load failures (SDK warm-up / network blip).
+        return new Promise(function (res) { setTimeout(res, 900); }).then(function () { return prepareOnce(P); });
+      });
+    }).then(function () {
+      _prepared = true;
+      _preparing = null;
+    }, function (e) {
+      _preparing = null;
+      throw e;
+    });
+    return _preparing;
+  }
+
+  function preload() {
+    var P = admobPlugin();
+    if (!P) return;
+    ensurePrepared(P).catch(function () {});
+  }
+
   function showNative(opts, P) {
     var handles = [];
     var done = false;
@@ -231,7 +282,10 @@
     function finish(ok) {
       if (done) return;
       done = true;
+      _setLoading(false);
       cleanup();
+      // Keep the next chapter's ad ready so its tap also opens instantly.
+      if (ok) setTimeout(function () { ensurePrepared(P).catch(function () {}); }, 1200);
       var cb = ok ? opts.onComplete : opts.onQuit;
       if (typeof cb === 'function') { try { cb(); } catch (e) {} }
     }
@@ -240,6 +294,7 @@
     // configured there is no free credit — the view quits without reward.
     function fallback() {
       if (done) return;
+      _setLoading(false);
       if (!_pickCreative(opts.ads)) { finish(false); return; }
       done = true;
       cleanup();
@@ -264,21 +319,16 @@
     // rejects prepare/show calls) — no FailedToLoad listener, so a single
     // transient failure doesn't finish the flow before the retry runs.
 
-    function prepareOnce() {
-      return P.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_TEST });
-    }
-    admobReady(P).then(function () {
-      return prepareOnce().catch(function () {
-        // One retry for transient load failures (SDK warm-up / network blip).
-        return new Promise(function (res) { setTimeout(res, 900); }).then(prepareOnce);
-      });
-    }).then(function () {
+    if (!_prepared) _setLoading(true);
+    ensurePrepared(P).then(function () {
+      _prepared = false; // consumed by this show
+      _setLoading(false);
       return P.showRewardVideoAd();
     }).then(function () {
       // Shown. Credit is granted ONLY by the SDK's Rewarded event; Dismissed
       // closes the flow and decides whether the view completed.
       setTimeout(function () { finish(rewarded); }, 180000);
-    }).catch(function () { fallback(); });
+    }).catch(function () { _setLoading(false); fallback(); });
   }
 
   var _active = false;
@@ -302,5 +352,5 @@
     webShow(opts);
   }
 
-  window.DroboardRewardedAd = { show: show };
+  window.DroboardRewardedAd = { show: show, preload: preload };
 })();

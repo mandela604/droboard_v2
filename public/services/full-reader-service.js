@@ -535,6 +535,9 @@
         if (sub) sub.textContent = p.owned ? "Already unlocked" : (p.required + " ad" + (p.required === 1 ? "" : "s") + " to unlock this chapter free");
       });
     }
+    if (adsOn && window.DroboardRewardedAd && window.DroboardRewardedAd.preload) {
+      try { window.DroboardRewardedAd.preload(); } catch (e) {}
+    }
     return html;
   }
 

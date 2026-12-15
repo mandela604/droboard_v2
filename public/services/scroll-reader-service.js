@@ -437,6 +437,9 @@ READER_BANNERS = READER_BANNERS.filter(function (item) { return item.type !== "p
           });
         }, 0);
       }
+      if (window.DroboardRewardedAd && window.DroboardRewardedAd.preload) {
+        try { window.DroboardRewardedAd.preload(); } catch (e) {}
+      }
       return '<section class="chapter-block locked-wrap" data-ch="' + ch.n + '" data-cid="' + (ch.liveId || '') + '" id="chapterSec-' + ch.n + '">' +
         '<div class="chapter-heading">Chapter ' + ch.n + " \u2014 " + esc(ch.title) + "</div>" +
         '<div class="story-text locked-fade">' + paras + "</div>" +
