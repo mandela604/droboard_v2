@@ -83,7 +83,11 @@
 
   function heroHtml(s, flip) {
     const href = storyHref(s);
-    const authorName = s.authorName || String(s.author || '').replace(/^@/, '');
+    // Some accounts store a placeholder full name ("..."); never let that
+    // hide the author — fall back to the @username like the original cards.
+    const cleanName = String(s.authorName || '').trim();
+    const handle = String(s.author || '').replace(/^@/, '').trim();
+    const authorName = (/[A-Za-z0-9]/.test(cleanName) ? cleanName : '') || (handle ? '@' + handle : '');
     const pHref = profileHref(s);
     const chip = authorName
       ? (pHref
