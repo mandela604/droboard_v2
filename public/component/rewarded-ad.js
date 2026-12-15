@@ -194,22 +194,6 @@
   }
 
   /* ── native AdMob rewarded video ──────────────────────────────────── */
-  /* Temporary debug badge (test mode only): shows which branch ran and the
-     last SDK error, so a phone screenshot settles plugin/no-fill problems. */
-  var _dbgEl = null;
-  function _dbg(msg) {
-    if (!ADMOB_TEST) return;
-    try {
-      if (!_dbgEl) {
-        _dbgEl = document.createElement('div');
-        _dbgEl.id = 'admobDbg';
-        _dbgEl.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#000;color:#0f0;font:12px monospace;padding:6px 8px;border-radius:6px;max-width:80vw';
-        (document.body || document.documentElement).appendChild(_dbgEl);
-      }
-      _dbgEl.textContent = 'AdMobDBG test=' + ADMOB_TEST + ' | ' + msg;
-    } catch (e) {}
-  }
-
   function admobPlugin() {
     try {
       var C = window.Capacitor;
@@ -223,10 +207,14 @@
   var _admobReady = null;
   function admobReady(P) {
     if (!_admobReady) {
-      _admobReady = P.initialize({ initializeForTesting: ADMOB_TEST }).catch(function (e) {
-        _admobReady = null;
-        throw e;
-      });
+      // The plugin's initialize() also waits for a *banner* parent view and
+      // rejects when it never appears — even though MobileAds itself already
+      // initialized (its callback fired first). Rewarded ads don't need that
+      // banner view, so a rejected initialize must not block prepare/show.
+      _admobReady = P.initialize({ initializeForTesting: ADMOB_TEST }).then(
+        function () {},
+        function () { /* SDK init callback already fired; proceed to prepare */ }
+      );
     }
     return _admobReady;
   }
@@ -252,7 +240,6 @@
     // configured there is no free credit — the view quits without reward.
     function fallback() {
       if (done) return;
-      _dbg('no-fill fallback, inventory=' + !!_pickCreative(opts.ads));
       if (!_pickCreative(opts.ads)) { finish(false); return; }
       done = true;
       cleanup();
@@ -271,20 +258,27 @@
       } catch (e) {}
     }
 
-    listen('onRewardedVideoAdReward', function () { _dbg('REWARDED'); rewarded = true; });
+    listen('onRewardedVideoAdReward', function () { rewarded = true; });
     listen('onRewardedVideoAdDismissed', function () { finish(rewarded); });
-    listen('onRewardedVideoAdFailedToLoad', function (e) { _dbg('failedToLoad: ' + ((e && (e.message || JSON.stringify(e))) || '')); fallback(); });
-    listen('onRewardedVideoAdFailedToShow', function (e) { _dbg('failedToShow: ' + ((e && (e.message || JSON.stringify(e))) || '')); fallback(); });
+    // Load/show failures arrive as promise rejections below (the plugin
+    // rejects prepare/show calls) — no FailedToLoad listener, so a single
+    // transient failure doesn't finish the flow before the retry runs.
 
-    admobReady(P).then(function () {
+    function prepareOnce() {
       return P.prepareRewardVideoAd({ adId: ADMOB_REWARDED_ID, isTesting: ADMOB_TEST });
+    }
+    admobReady(P).then(function () {
+      return prepareOnce().catch(function () {
+        // One retry for transient load failures (SDK warm-up / network blip).
+        return new Promise(function (res) { setTimeout(res, 900); }).then(prepareOnce);
+      });
     }).then(function () {
       return P.showRewardVideoAd();
     }).then(function () {
       // Shown. Credit is granted ONLY by the SDK's Rewarded event; Dismissed
       // closes the flow and decides whether the view completed.
       setTimeout(function () { finish(rewarded); }, 180000);
-    }).catch(function (e) { _dbg('sdk error: ' + ((e && e.message) || e)); fallback(); });
+    }).catch(function () { fallback(); });
   }
 
   var _active = false;
@@ -298,7 +292,6 @@
     opts.onComplete = function () { _active = false; if (typeof _oc === 'function') { try { _oc(); } catch (e) {} } };
     opts.onQuit = function () { _active = false; if (typeof _oq === 'function') { try { _oq(); } catch (e) {} } };
     var P = admobPlugin();
-    _dbg(P ? 'plugin found, loading rewarded…' : 'NO plugin (web or old APK)');
     if (P) { showNative(opts, P); return; }
     if (!_pickCreative(opts.ads)) {
       // Web/PWA has no AdMob. Without a manually configured house creative
