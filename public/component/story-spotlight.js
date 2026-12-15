@@ -18,7 +18,8 @@
   if (window.StorySpotlight) return;
 
   const CSS = `
-.sspot{padding:0 8px}
+.sspot{padding:0 8px;margin-bottom:6px}
+.sspot-grid .dc-scard{flex:none;width:100%}
 .sspot-hero{display:flex;gap:14px;align-items:flex-start}
 .sspot-hero.flip{flex-direction:row-reverse}
 .sspot-hero-cover{flex:0 0 108px;width:108px;aspect-ratio:110/148;border-radius:10px;overflow:hidden;background:#e8e8ed;box-shadow:0 2px 10px rgba(0,0,0,.12);display:block}
@@ -97,6 +98,11 @@
   }
 
   function miniHtml(s) {
+    // The four below the hero are ordinary Discover cards — same renderer,
+    // same look as every other row. Only the hero is spotlight-styled.
+    if (window.DiscoverCard && typeof window.DiscoverCard.scard === 'function') {
+      try { return window.DiscoverCard.scard(s); } catch (e) { /* fall through */ }
+    }
     const href = storyHref(s);
     return '<a class="sspot-mini' + (s.img || s.cover ? '' : ' ph') + '" href="' + esc(href) + '">'
       + '<span class="sspot-mini-cover">' + coverHtml(s, false) + '</span>'
