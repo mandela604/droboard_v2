@@ -19,7 +19,9 @@
 
   const CSS = `
 .sspot{padding:0 8px;margin-bottom:6px}
-.sspot-grid .dc-scard{flex:none;width:100%}
+.sspot-grid .dc-scard{flex:none;width:100%;min-width:0}
+.sspot-grid .dc-scard-cover{aspect-ratio:110/148}
+.sspot-grid .dc-scard-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .sspot-hero{display:flex;gap:14px;align-items:flex-start}
 .sspot-hero.flip{flex-direction:row-reverse}
 .sspot-hero-cover{flex:0 0 108px;width:108px;aspect-ratio:110/148;border-radius:10px;overflow:hidden;background:#e8e8ed;box-shadow:0 2px 10px rgba(0,0,0,.12);display:block}
@@ -30,9 +32,9 @@
 .sspot-body{flex:1;min-width:0;padding-top:4px}
 .sspot-title{display:block;font-size:16px;font-weight:800;line-height:1.3;color:var(--tx-high);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sspot-preview{font-size:12px;line-height:1.5;color:var(--tx-muted);margin-top:7px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.sspot-author{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:4px 10px;border-radius:999px;background:var(--l2);border:1px solid var(--bd);color:var(--tx-high);font-size:11px;font-weight:700;text-decoration:none;max-width:100%}
+.sspot-author{display:inline-flex;align-items:center;gap:4px;margin-top:8px;padding:3px 8px;border-radius:999px;background:var(--l2);border:1px solid var(--bd);color:var(--tx-high);font-size:10px;font-weight:600;text-decoration:none;max-width:100%}
 .sspot-author span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sspot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.sspot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .sspot-mini{display:block;text-decoration:none;color:inherit;min-width:0}
 .sspot-mini-cover{width:100%;aspect-ratio:110/148;border-radius:8px;overflow:hidden;background:#e8e8ed;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .sspot-mini-cover img{width:100%;height:100%;object-fit:cover;display:block}
