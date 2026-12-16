@@ -206,6 +206,14 @@ router.post('/books/:id/unflag', writeLimiter, audit('senior.books.unflag'),
     params: z.object({ id }),
     body: z.object({ password: z.string().min(1).max(200) }).strict(),
   })), ctrl.unflagBook);
+// Short ⇄ long conversion. The controller enforces that the caller is the
+// editor assigned to the book's author (no staff bypass) — that assignment
+// IS the management relationship.
+router.put('/books/:id/kind', writeLimiter, audit('senior.books.kind'),
+  validate(z.object({
+    params: z.object({ id }),
+    body: z.object({ kind: z.enum(['short', 'long']) }).strict(),
+  })), ctrl.convertBookKind);
 
 // reports + settings
 router.get('/reports', generalLimiter, validate(z.object({ query: z.object(q).strict() })), ctrl.res('reports').list);

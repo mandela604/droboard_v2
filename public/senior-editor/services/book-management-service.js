@@ -146,6 +146,17 @@ var Crud = {
     return remote || b;
   },
 
+  /* UPDATE — short ⇄ long format. Backend only allows the SE assigned to the
+     book's author; a 404 means this book is outside your desk. */
+  convertKind: async function (id, kind) {
+    var remote = await callBackend('/books/' + encodeURIComponent(id) + '/kind', {
+      method: 'PUT', headers: authHeaders(), body: JSON.stringify({ kind: kind }),
+    });
+    var b = books.find(function (x) { return x.id === id; });
+    if (b && remote) b.kind = remote.kind || kind;
+    return remote;
+  },
+
   /* DELETE — not wired to the UI today; ready for go-live */
   remove: async function (id) {
     var remote = LIVE ? await callBackend('/books/' + encodeURIComponent(id), {
@@ -162,6 +173,8 @@ function fromApiBook(b) {
     id: b.id,
     title: b.title || 'Untitled',
     author: b.authorName || b.author || '—',
+    authorId: b.authorId || '',
+    kind: b.kind || 'long',
     avatar: b.avatar || 'https://i.pravatar.cc/100?img=0',
     cat: b.category || b.cat || b.genre || '',
     genre: b.genre || '—',
@@ -343,6 +356,7 @@ function renderTable(list) {
           '<div class="col-num">' + ratingHtml(b.rating) + '</div>' +
           '<div class="actions-cell">' +
             '<button class="act-btn" title="View" onclick="event.stopPropagation();viewBook(\'' + esc(b.id) + '\')"><i class="fas fa-eye"></i></button>' +
+            (b.kind === 'short' ? '<button class="act-btn" title="Convert to long story" onclick="event.stopPropagation();convertBookKind(\'' + esc(b.id) + '\')"><i class="fas fa-arrow-right-arrow-left"></i></button>' : '') +
             '<button class="act-btn" title="Edit" style="display:none" onclick="event.stopPropagation();editBook(\'' + esc(b.id) + '\')"><i class="fas fa-pen"></i></button>' +
             '<button class="act-btn ' + (isFlagged ? '' : 'danger') + '" title="' + (isFlagged ? 'Unflag' : 'Flag') + '" onclick="event.stopPropagation();' + (isFlagged ? 'unflagBook' : 'flagBook') + '(\'' + esc(b.id) + '\')"><i class="fas fa-flag' + (isFlagged ? '-circle-check' : '') + '"></i></button>' +
             (b.contractStatus === 'none' ? '<button class="act-btn" title="Send Contract" style="color:var(--amber,#f59e0b)" onclick="event.stopPropagation();openBmContract(\'' + esc(b.id) + '\',\'' + esc(b.authorId) + '\')"><i class="fas fa-file-signature"></i></button>' : '') +
@@ -381,10 +395,12 @@ function renderDetailPanel(id) {
   html += '<div class="detail-item"><span>Status</span><b>' + statusPillHtml(b.status) + '</b></div>';
   html += '<div class="detail-item"><span>Added</span><b>' + esc(b.added) + '</b></div>';
   html += '<div class="detail-item"><span>Author</span><b>' + esc(b.author) + '</b></div>';
+  html += '<div class="detail-item"><span>Format</span><b>' + (b.kind === 'short' ? 'Short story' : 'Long story') + '</b></div>';
   html += '<div class="detail-item"><span>Chapters</span><b>' + (b.chapters != null ? esc(b.chapters) : '—') + '</b></div>';
   html += '</div></div>';
   html += '<div class="detail-foot">';
   html += '<button class="mini-btn primary" onclick="viewBook(\'' + esc(b.id) + '\')"><i class="fas fa-eye"></i> View Book</button>';
+  if (b.kind === 'short') html += '<button class="mini-btn" onclick="convertBookKind(\'' + esc(b.id) + '\')"><i class="fas fa-arrow-right-arrow-left"></i> Convert to Long</button>';
   html += '<button class="mini-btn" style="display:none" onclick="editBook(\'' + esc(b.id) + '\')"><i class="fas fa-pen"></i> Edit</button>';
   html += '<button class="mini-btn ' + (isFlagged ? '' : 'danger') + '" onclick="' + (isFlagged ? 'unflagBook' : 'flagBook') + '(\'' + esc(b.id) + '\')"><i class="fas fa-flag"></i> ' + (isFlagged ? 'Unflag' : 'Flag') + '</button>';
   if (b.contractStatus === 'none') html += '<button class="mini-btn" style="color:var(--amber,#f59e0b)" onclick="openBmContract(\'' + esc(b.id) + '\',\'' + esc(b.authorId) + '\')"><i class="fas fa-file-signature"></i> Send Contract</button>';
@@ -561,6 +577,21 @@ function ensureModals() {
         '</div>' +
       '</div>' +
     '</div>' +
+    '<div class="bm-ov" id="bmConvertOv">' +
+      '<div class="bm-modal">' +
+        '<div class="bm-modal-head">' +
+          '<div class="bm-modal-ico amber"><i class="fas fa-arrow-right-arrow-left"></i></div>' +
+          '<div><div class="bm-modal-title">Convert to Long Story</div><div class="bm-modal-sub" id="bmConvertBook"></div></div>' +
+          '<div class="bm-x" onclick="closeBmConvert()"><i class="fas fa-xmark"></i></div>' +
+        '</div>' +
+        '<div class="bm-hint">The book keeps every chapter, reader, rating and stat. It simply leaves the Short Stories section and can grow past 50 chapters.</div>' +
+        '<div class="bm-err" id="bmConvertErr"></div>' +
+        '<div class="bm-actions">' +
+          '<button class="bm-btn" onclick="closeBmConvert()">Cancel</button>' +
+          '<button class="bm-btn primary" id="bmConvertSubmit" onclick="submitBmConvertKind()"><i class="fas fa-check"></i> Convert</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
     '<div class="bm-ov" id="bmContractOv">' +
       '<div class="bm-modal">' +
         '<div class="bm-modal-head">' +
@@ -587,6 +618,37 @@ function openOverlay(id) { document.getElementById(id).classList.add('open'); }
 function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
 function closeBmFlag() { closeOverlay('bmFlagOv'); }
 function submitBmFlag() { submitFlag(); }
+
+/* ── Convert short → long ── */
+var bmConvertBookId = '';
+function convertBookKind(id) {
+  var b = books.find(function (x) { return x.id === id; }); if (!b) return;
+  bmConvertBookId = id;
+  document.getElementById('bmConvertBook').textContent = b.title;
+  document.getElementById('bmConvertErr').textContent = '';
+  var btn = document.getElementById('bmConvertSubmit');
+  btn.disabled = false;
+  btn.innerHTML = '<i class="fas fa-check"></i> Convert';
+  openOverlay('bmConvertOv');
+}
+function closeBmConvert() { closeOverlay('bmConvertOv'); }
+async function submitBmConvertKind() {
+  var b = books.find(function (x) { return x.id === bmConvertBookId; }); if (!b) return;
+  var errEl = document.getElementById('bmConvertErr');
+  var btn = document.getElementById('bmConvertSubmit');
+  errEl.textContent = ''; btn.disabled = true;
+  try {
+    await Crud.convertKind(bmConvertBookId, 'long');
+    closeBmConvert();
+    toast('✅ ' + b.title + ' is now a long story');
+    openRowId = bmConvertBookId;
+    refresh();
+  } catch (e) {
+    errEl.textContent = e.status === 404 ? 'This book is not under your management.'
+      : e.status === 400 ? 'This book has too many chapters to become a short story.'
+      : (e.message || 'Action failed.');
+  } finally { btn.disabled = false; }
+}
 
 function toast(m) {
   var t = document.getElementById('toast');
@@ -642,6 +704,7 @@ function bindEvents() {
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     closeOverlay('bmFlagOv');
+    closeOverlay('bmConvertOv');
   });
 
   window.goPage = goPage;
@@ -654,6 +717,9 @@ function bindEvents() {
   window.submitBmContract = submitBmContract;
   window.closeBmFlag = closeBmFlag;
   window.submitBmFlag = submitBmFlag;
+  window.convertBookKind = convertBookKind;
+  window.closeBmConvert = closeBmConvert;
+  window.submitBmConvertKind = submitBmConvertKind;
 }
 
 function init() {

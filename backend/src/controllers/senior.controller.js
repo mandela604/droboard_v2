@@ -1107,6 +1107,37 @@ async function unflagBook(req, res) {
   });
 }
 
+// Short ⇄ long conversion. Only the editor assigned to the book's author may
+// flip it: an SE without that author gets a 404 (never a 403, so they cannot
+// probe for books outside their desk). No chief/admin bypass here by design.
+async function convertBookKind(req, res) {
+  return base.wrap(res, async () => {
+    const { Book, Chapter } = require('../models/content.model');
+    const { SHORT_MAX } = require('../services/books.service');
+    const kind = req.valid.body.kind;
+    const book = await Book.findOne({ id: req.valid.params.id }).lean();
+    const ids = await senior.scopeAuthorIds(req.user);
+    if (!book || !ids || !ids.includes(String(book.authorId))) {
+      const e = new Error('not_found'); e.status = 404; throw e;
+    }
+    if ((book.kind || 'long') === kind) return { id: book.id, title: book.title || '', kind, unchanged: true };
+    if (kind === 'short') {
+      const count = await Chapter.countDocuments({ bookId: book.id });
+      if (count > SHORT_MAX) { const e = new Error('short_max_50'); e.status = 400; throw e; }
+    }
+    await Book.updateOne({ id: book.id }, { $set: { kind } });
+    // The author must hear it from the platform, not discover it themselves.
+    try {
+      await require('../services/notifications.service').notify({
+        recipientId: String(book.authorId), type: 'book_change_result',
+        title: 'Story format updated',
+        desc: '“' + (book.title || 'Your story') + '” is now a ' + (kind === 'long' ? 'long' : 'short') + ' story' + (kind === 'long' ? ' — you can keep adding chapters.' : '.'),
+      });
+    } catch (e) { /* notification is best-effort */ }
+    return { id: book.id, title: book.title || '', kind };
+  });
+}
+
 // Invite-authors page: this editor's authors + their shared code provenance.
 async function myAuthors(req, res) {
   return base.wrap(res, async () => senior.myAuthors(req.user, req.valid.query));
@@ -1131,7 +1162,7 @@ async function rotateReferralCode(req, res) {
 module.exports = {
   res, me, dashboard, activity, signContract, sendMessage, reviewDecide, contractSend,
   approveChapterEdit, rejectChapterEdit, approveBookEdit, rejectBookEdit,
-  flagBook, unflagBook, myAuthors, referralCode, rotateReferralCode,
+  flagBook, unflagBook, convertBookKind, myAuthors, referralCode, rotateReferralCode,
   reviewQueue, manuscriptBook, manuscriptChapters, manuscriptChapter, booksList, completionList, completionApprove, completionReject,
   chapterEditList, bookEditList, authorsList,
   messagesList, messageThread, messageUpdate, messageSend, messagesReadAll,
