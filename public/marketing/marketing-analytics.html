@@ -119,6 +119,8 @@ body{font-family:'Inter',system-ui,sans-serif}
         <option value="30" selected>Last 30 days</option>
         <option value="90">Last 90 days</option>
       </select>
+      <input type="date" class="range-select" id="fromDate" title="From (custom range)" style="width:auto"/>
+      <input type="date" class="range-select" id="toDate" title="To (custom range)" style="width:auto"/>
       <button class="wb-export-btn" id="exportBtn"><i class="fas fa-download"></i> Export report</button>
     </div>
   </div>
@@ -187,6 +189,6 @@ body{font-family:'Inter',system-ui,sans-serif}
 <script src="../services/currency-service.js?v=8"></script>
 <script src="../services/ad-revenue-service.js?v=10"></script>
 <script src="../services/ad-service.js?v=10"></script>
-<script src="shared/marketing-analytics-page-service.js?v=5"></script>
+<script src="shared/marketing-analytics-page-service.js?v=6"></script>
 </body>
 </html>

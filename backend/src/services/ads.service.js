@@ -506,16 +506,44 @@ async function track({ id, event, userId, anonId, page, slot, storyId, showingId
 }
 
 /* Real per-slot performance for the marketing console: counts come from the
-   raw event stream (guests included), value from attributed conversions. */
-async function performance({ days, page }) {
+   raw event stream (guests included), value from attributed conversions.
+   The window is either the last `days` days (default 30) or an explicit
+   `from`/`to` date range (YYYY-MM-DD) so a campaign flight's reach can be
+   read separately from the rolling total. Capped at 90 days (event TTL). */
+async function performance({ days, page, from: fromRaw, to: toRaw }) {
   const { AdEvent, AdConversion } = require('../models/platform.model');
-  const n = Math.min(Math.max(parseInt(days, 10) || 30, 1), 90);
-  const from = new Date();
-  from.setHours(0, 0, 0, 0);
-  from.setDate(from.getDate() - (n - 1));
-  const evMatch = { at: { $gte: from } };
+  const MAX = 90;
+  const parseDay = (s) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    if (!m) return null;
+    // UTC day boundaries: the event grouping below is UTC ($dateToString
+    // timezone UTC), so the range labels and the buckets stay aligned.
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return isNaN(d.getTime()) ? null : d;
+  };
+  const fromD = parseDay(fromRaw);
+  const toD = parseDay(toRaw);
+  let n, from, toEnd;
+  if (fromD || toD) {
+    from = fromD || new Date(toD.getTime() - (MAX - 1) * 86400000);
+    toEnd = toD ? new Date(toD.getTime() + 86399999) : new Date();
+    if (toEnd < from) { const t = from; from = toEnd; toEnd = t; }
+    from.setUTCHours(0, 0, 0, 0);
+    if ((toEnd - from) / 86400000 > MAX) {
+      from = new Date(toEnd.getTime() - (MAX - 1) * 86400000);
+      from.setUTCHours(0, 0, 0, 0);
+    }
+    n = Math.ceil((toEnd - from) / 86400000);
+  } else {
+    n = Math.min(Math.max(parseInt(days, 10) || 30, 1), MAX);
+    const nowD = new Date();
+    toEnd = nowD;
+    const today = new Date(Date.UTC(nowD.getUTCFullYear(), nowD.getUTCMonth(), nowD.getUTCDate()));
+    from = new Date(today.getTime() - (n - 1) * 86400000);
+  }
+  const evMatch = { at: { $gte: from, $lte: toEnd } };
   if (page) evMatch.page = String(page);
-  const convMatch = { createdAt: { $gte: from } };
+  const convMatch = { createdAt: { $gte: from, $lte: toEnd } };
   if (page) convMatch.page = String(page);
   const viewerKey = { $cond: [{ $gt: ['$userId', ''] }, '$userId', '$anonId'] };
   const [counts, convs, daily, uniques, reach] = await Promise.all([
@@ -559,9 +587,14 @@ async function performance({ days, page }) {
     }
     return rows[k];
   };
+  // AdEvent stores the singular lifecycle name ('impression', 'click', …)
+  // while the rollups read plural fields ('impressions', …). Map explicitly —
+  // writing r[event] left every total at 0.
+  const EVENT_FIELD = { impression: 'impressions', viewable: 'viewables', click: 'clicks', complete: 'completes', skip: 'skips', conversion: 'conversions' };
   counts.forEach(c => {
     const r = row(c._id.page, c._id.slot, c._id.adId);
-    r[c._id.event] = (r[c._id.event] || 0) + c.n;
+    const f = EVENT_FIELD[c._id.event] || c._id.event;
+    r[f] = (r[f] || 0) + c.n;
   });
   convs.forEach(c => {
     const r = row(c._id.page, c._id.slot, c._id.adId);
@@ -604,7 +637,7 @@ async function performance({ days, page }) {
     const key = d.toISOString().slice(0, 10);
     series.push(byDay[key] || { date: key, impressions: 0, viewables: 0, clicks: 0, completes: 0, skips: 0, conversions: 0 });
   }
-  return { days: n, from: from.toISOString().slice(0, 10), totals, slots, series };
+  return { days: n, from: from.toISOString().slice(0, 10), to: toEnd.toISOString().slice(0, 10), totals, slots, series };
 }
 
 module.exports = { placement, placements, rewardedUnlockEnabled, savePlacement, pools, inventory, promos, track, performance, inventoryAll, createAd, updateAd, deleteAd, surfaces: registry.surfaces };

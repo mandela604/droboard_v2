@@ -8,6 +8,13 @@
 
 let _days = 30;
 let _q = '';
+// Custom range (YYYY-MM-DD inputs). When both are set they win over the
+// days preset, so one campaign flight's reach can be read on its own.
+let _from = '', _to = '';
+function rangeQuery() {
+  if (_from && _to) return 'from=' + encodeURIComponent(_from) + '&to=' + encodeURIComponent(_to);
+  return 'days=' + _days;
+}
 
 MarketingSidebar.attach('#anRoot', {
   activeItem: 'marketing-analytics',
@@ -33,7 +40,7 @@ async function loadData(){
   if(el)el.innerHTML='<div class="skeleton"><i class="fas fa-spinner fa-spin"></i> Loading data…</div>';
   try{
     [PERF,ACQ,CAMPAIGNS]=await Promise.all([
-      api('/api/ads/performance?days='+_days),
+      api('/api/ads/performance?'+rangeQuery()),
       api('/api/acquisition/summary?days='+_days),
       api('/api/marketing/campaigns'),
     ]);
@@ -112,11 +119,25 @@ function renderRevenue(){
 
 (function bindControls(){
   const sel=document.getElementById('rangeSel');
-  if(sel)sel.addEventListener('change',()=>{_days=Number(sel.value)||30;loadData();});
+  if(sel)sel.addEventListener('change',()=>{
+    _days=Number(sel.value)||30;
+    _from='';_to='';
+    const f=document.getElementById('fromDate'),t=document.getElementById('toDate');
+    if(f)f.value='';if(t)t.value='';
+    loadData();
+  });
+  const fEl=document.getElementById('fromDate'),tEl=document.getElementById('toDate');
+  const onDate=()=>{
+    _from=(fEl&&fEl.value)||'';
+    _to=(tEl&&tEl.value)||'';
+    if(_from&&_to)loadData(); // both ends set → fetch the custom range
+  };
+  if(fEl)fEl.addEventListener('change',onDate);
+  if(tEl)tEl.addEventListener('change',onDate);
   const btn=document.getElementById('exportBtn');
   if(btn)btn.addEventListener('click',()=>{
-    const blob=new Blob([JSON.stringify({days:_days,performance:PERF,acquisition:ACQ,campaigns:CAMPAIGNS},null,2)],{type:'application/json'});
-    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='marketing-analytics-'+_days+'d.json';a.click();URL.revokeObjectURL(url);
+    const blob=new Blob([JSON.stringify({range:rangeQuery(),performance:PERF,acquisition:ACQ,campaigns:CAMPAIGNS},null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='marketing-analytics-'+(_from&&_to?(_from+'_'+_to):(_days+'d'))+'.json';a.click();URL.revokeObjectURL(url);
   });
 })();
 

@@ -90,6 +90,8 @@ router.get('/performance', requireAuth, requireRole('admin', 'marketing', 'finan
   validate(z.object({ query: z.object({
     days: z.coerce.number().int().min(1).max(90).optional(),
     page: z.string().max(40).optional(),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   }).strict() })),
   async (req, res) => base.wrap(res, async () => ads.performance(req.valid.query)));
 
