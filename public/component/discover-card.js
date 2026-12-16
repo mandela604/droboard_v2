@@ -50,7 +50,7 @@
     .dc-list-cover-link:active .dc-list-cover,.dc-list-title-link:active .dc-list-title{opacity:.7}
     .dc-list-body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
     .dc-list-catrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .dc-list-cat{font-size:9px;font-weight:800;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dc-list-cat{font-size:9px;font-weight:800;color:#ff2d55;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .dc-list-trope{font-size:9px;font-weight:800;color:#ff2d55;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0}
     .dc-list-title{font-size:13.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .dc-list-preview{font-size:11.5px;color:#8e8e93;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
