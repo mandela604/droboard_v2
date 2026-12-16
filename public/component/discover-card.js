@@ -56,7 +56,7 @@
     .dc-list-preview{font-size:11.5px;color:#8e8e93;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .dc-list-foot{display:flex;align-items:center;gap:10px;margin-top:2px;flex-wrap:wrap}
     .dc-list-stat{display:flex;align-items:center;gap:3px;font-size:10px;color:#8e8e93;font-weight:600}
-    .dc-list-author{color:#ff2d55;font-weight:800;cursor:pointer}
+    .dc-list-author{color:#8e8e93;font-weight:800;cursor:pointer}
 
     @keyframes dcIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     .dc-list-item{animation:dcIn .2s ease both}
