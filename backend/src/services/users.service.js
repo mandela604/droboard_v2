@@ -19,6 +19,14 @@ function isReservedUsername(raw) {
   return RESERVED_HANDLE_PARTS.some(p => v.indexOf(p) !== -1);
 }
 
+// A stored fullName with no letters ("...", "123") is a placeholder, not a
+// name — never render it; the @username is the display fallback.
+function cleanFullName(u) {
+  const n = String((u && u.fullName) || '').trim();
+  return /\p{L}/u.test(n) ? n : '';
+}
+function displayNameOf(u) { return cleanFullName(u) || (u && u.username) || ''; }
+
 function joinedLabel(d) {
   if (!d) return '';
   try {
@@ -63,7 +71,7 @@ function toSlide(s, viewerId, isOwner) {
 function publicShape(u) {
   return {
     id: u.id, username: u.username, handle: u.username,
-    fullName: u.fullName, name: u.fullName,
+    fullName: cleanFullName(u), name: displayNameOf(u),
     avatar: u.avatar || '', cover: u.cover || '', bio: u.bio || '',
     location: u.location || '', about: u.about || null, genres: u.genres || [],
     country: u.country || '',
@@ -80,7 +88,7 @@ function toFollowRow(u, following) {
   const meta = bio || ((u.roles || []).includes('writer') ? 'Writer on Droboard' : 'Reader on Droboard');
   return {
     name: u.username, handle: u.username, av: u.avatar || '', avatar: u.avatar || '',
-    fullName: u.fullName, meta, following: !!following,
+    fullName: cleanFullName(u), meta, following: !!following,
     verified: false, isWriter: (u.roles || []).some(r => WRITER_ROLES.includes(r)),
   };
 }
@@ -249,7 +257,7 @@ async function profile(handle, viewerId) {
   if (privacy === 'private' && !isOwner) {
     return {
       id: u.id, username: u.username, handle: u.username,
-      fullName: u.fullName, name: u.fullName,
+      fullName: cleanFullName(u), name: displayNameOf(u),
       avatar: u.avatar || '', cover: '', bio: '', location: '', about: null, genres: [],
       country: '', roles: u.roles, primaryRole: u.primaryRole,
       isWriter, verified: false,
@@ -351,7 +359,7 @@ async function updateMe(userId, patch) {
   if (!u || u.deletedAt) { const e = new Error('not_found'); e.status = 404; throw e; }
   if (patch.fullName !== undefined || patch.name !== undefined) {
     const v = String(patch.fullName !== undefined ? patch.fullName : patch.name).trim();
-    if (v.length < 2 || v.length > 80) { const e = new Error('bad_fullName'); e.status = 400; throw e; }
+    if (v.length < 2 || v.length > 80 || !/\p{L}/u.test(v)) { const e = new Error('bad_fullName'); e.status = 400; throw e; }
     u.fullName = v;
   }
   if (patch.username !== undefined) {
@@ -789,7 +797,7 @@ async function listBlocks(userId) {
   const users = rows.length
     ? await User.find({ id: { $in: rows.map(r => r.blockedId) } }).select('username fullName avatar').lean()
     : [];
-  return { items: users.map(u => ({ id: u.id, username: u.username, fullName: u.fullName, avatar: u.avatar })) };
+  return { items: users.map(u => ({ id: u.id, username: u.username, fullName: cleanFullName(u), avatar: u.avatar })) };
 }
 
 async function muteUser({ userId, target }) {
@@ -812,7 +820,7 @@ async function listMutes(userId) {
   const users = rows.length
     ? await User.find({ id: { $in: rows.map(r => r.mutedId) } }).select('username fullName avatar').lean()
     : [];
-  return { items: users.map(u => ({ id: u.id, username: u.username, fullName: u.fullName, avatar: u.avatar })) };
+  return { items: users.map(u => ({ id: u.id, username: u.username, fullName: cleanFullName(u), avatar: u.avatar })) };
 }
 
 async function mutedIds(userId) {

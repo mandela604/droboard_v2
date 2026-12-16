@@ -268,6 +268,7 @@ document.getElementById('signupBtn').addEventListener('click', function(){
   const website = el('websiteInput') ? el('websiteInput').value : '';
   clearError();
   if(!name || !username || !email || !pass || !confirm){ showError('Fill in your name, username, email and password.'); return; }
+  if(!/\p{L}/u.test(name)){ showError('Enter your real name — letters, not symbols like "...".'); return; }
   if(!/^[a-z][a-z0-9_]{2,19}$/.test(username)){ showError('Choose a valid username — 3–20 characters, starting with a letter.'); return; }
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showError('Enter a valid email address.'); return; }
   if(pass.length < 8){ showError('Password must be at least 8 characters.'); return; }

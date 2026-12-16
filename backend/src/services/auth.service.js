@@ -78,8 +78,8 @@ function adminNeedsMfaSetup(user) {
 }
 
 async function register({ fullName, name, username, email, password, referralCode, country }) {
-  const displayName = fullName || name;
-  if (!displayName) { const e = new Error('invalid_input'); e.status = 400; throw e; }
+  const displayName = String(fullName || name || '').trim();
+  if (displayName.length < 2 || !/\p{L}/u.test(displayName)) { const e = new Error('invalid_input'); e.status = 400; throw e; }
   if (isReservedUsername(username)) { const e = new Error('username_reserved'); e.status = 409; throw e; }
   const exists = await User.findOne({ $or: [
     { email: email.toLowerCase() },
@@ -482,8 +482,9 @@ async function findOrCreateGoogleUser(googleInfo, { referralCode } = {}) {
     // Last resort: if every candidate was reserved/taken, force a safe one.
     if (isReservedUsername(username)) username = 'reader_' + randomSuffix(6).toLowerCase();
     const existingCount = await User.countDocuments();
+    const googleName = String(googleInfo.name || email.split('@')[0] || '').trim();
     user = await User.create({
-      fullName: String(googleInfo.name || email.split('@')[0]).slice(0, 80),
+      fullName: (/\p{L}/u.test(googleName) ? googleName : username).slice(0, 80),
       username: username.toLowerCase(), email,
       passwordHash: null, authProvider: 'google', providerId: sub,
       avatar: String(googleInfo.picture || '').slice(0, 500),

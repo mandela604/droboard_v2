@@ -41,7 +41,7 @@ function cardShape(b, author, featuredChapter) {
   const handle = author ? '@' + (author.username || '') : '';
   const ch = featuredChapter || null;
   return {
-    id: b.id, title: b.title, author: handle, authorName: author ? author.fullName : '',
+    id: b.id, title: b.title, author: handle, authorName: author && /\p{L}/u.test(String(author.fullName || '')) ? author.fullName : '',
     authorAv: author ? author.avatar : '',
     // needed by the taste ranker in discoverData (author-familiarity weight);
     // the reader cards ignore it.

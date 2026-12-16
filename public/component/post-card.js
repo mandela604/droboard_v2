@@ -348,7 +348,9 @@
     // links profile.html?u= with — the backend does not strip an '@'), and
     // `fullName` is the display name the reader chose. The card shows the
     // person, the link stays the handle; demo posts have no fullName, so
-    // `name` still renders.
+    // `name` still renders. A placeholder fullName with no letters ("...")
+    // never renders either — the clean username takes its place.
+    const displayName = /\p{L}/u.test(String(post.fullName || '')) ? post.fullName : (post.name || '');
     const avatar = window.DroboardStatusRing
       ? DroboardStatusRing.avatar({ name: post.name, handle: post.handle, avatar: post.avatar, statuses: post.statuses }, {
           size: 42, key: post.name || post.handle || '', gapColor: 'var(--card)', innerBg: 'var(--card)',
@@ -364,7 +366,7 @@
         </div>
         <div class="pcc-meta">
           <div class="pcc-name-row">
-            <span class="pcc-name" data-pcc-name>${esc(post.fullName || post.name)}</span>
+            <span class="pcc-name" data-pcc-name>${esc(displayName)}</span>
             ${post.rank ? `<span class="pcc-rank">${esc(post.rank)}</span>` : ''}
           </div>
           <div class="pcc-time">${esc(post.time)}${post.pinned ? ' · 📌 Pinned' : ''}</div>

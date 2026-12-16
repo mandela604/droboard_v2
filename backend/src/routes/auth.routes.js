@@ -33,7 +33,7 @@ const registerBody = z.object({
   country: z.string().max(56).optional(),
   referralCode: z.string().max(16).optional(),
   website: z.string().length(0).optional(),
-}).refine(v => v.fullName || v.name, { message: 'fullName or name required' });
+}).refine(v => { const n = String(v.fullName || v.name || '').trim(); return n.length >= 2 && /\p{L}/u.test(n); }, { message: 'Enter your real full name' });
 
 router.post('/register', signupLimiter, validate(z.object({ body: registerBody })), ctrl.register);
 

@@ -83,11 +83,13 @@
 
   function heroHtml(s, flip) {
     const href = storyHref(s);
-    // Some accounts store a placeholder full name ("..."); never let that
-    // hide the author — fall back to the @username like the original cards.
+    // Every other Discover row credits the author by @username (scard,
+    // listItem, hero slider) — the spotlight hero does the same, so one
+    // section never mixes "Real Name" up top with "@handle" below. A valid
+    // full name is only a fallback when no handle came through.
     const cleanName = String(s.authorName || '').trim();
     const handle = String(s.author || '').replace(/^@/, '').trim();
-    const authorName = (/[A-Za-z0-9]/.test(cleanName) ? cleanName : '') || (handle ? '@' + handle : '');
+    const authorName = (handle ? '@' + handle : '') || (/\p{L}/u.test(cleanName) ? cleanName : '');
     const pHref = profileHref(s);
     const chip = authorName
       ? (pHref

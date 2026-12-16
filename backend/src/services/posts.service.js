@@ -297,7 +297,7 @@ async function authorCards(ids) {
   const m = {};
   rows.forEach(u => {
     m[String(u.id)] = {
-      name: u.username || '', handle: '@' + (u.username || ''), fullName: u.fullName || '',
+      name: u.username || '', handle: '@' + (u.username || ''), fullName: /\p{L}/u.test(String(u.fullName || '')) ? u.fullName : '',
       avatar: u.avatar || '', verified: false,
     };
   });
