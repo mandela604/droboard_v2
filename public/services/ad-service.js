@@ -179,7 +179,9 @@
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: String(id), event: String(event), context: ctx || {} }),
+        // Spread the context: the backend reads page/slot/showingId at the
+        // top level (a nested `context` object was silently dropped).
+        body: JSON.stringify(Object.assign({ id: String(id), event: String(event) }, ctx || {})),
       }).catch(() => {}); // silently fail if backend is down
     } catch (e) {}
   }

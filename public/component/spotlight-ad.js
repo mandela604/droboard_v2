@@ -159,6 +159,7 @@
   ].join('\n');
 
   var _built = false, _raf = null, _opts = null, _endAt = 0, _dur = 0, _closeT = null, _prevOverflow = '';
+  var _viewT = null;
   var _held = false, _leftAtHold = 0, _hintT = null;
   var _board = null, _boardIdx = 0, _boardAt = 0, _boardDur = 2200, _boardLeft = 0;
 
@@ -564,6 +565,7 @@
   function _close(viaCta) {
     var ov = document.getElementById('slOv');
     if (!ov || !ov.classList.contains('show')) return;
+    clearTimeout(_viewT);
     _stopTimer();
     _held = false;
     ov.classList.remove('held');
@@ -625,6 +627,13 @@
       }
     });
     try { if (window.AdService && _opts.sponsored && !_opts.preview && s.id) AdService.track(s.id, 'impression', { page: 'discover', slot: 'discover:spotlight' }); } catch (e) {}
+    // IAB viewable: the popup is full-screen, so 1 continuous second on screen
+    // means >=50% visible for >=1s. Cancelled by _close if dismissed earlier.
+    clearTimeout(_viewT);
+    _viewT = setTimeout(function () {
+      if (!ov.classList.contains('show') || ov.classList.contains('closing')) return;
+      try { if (window.AdService && _opts && _opts.sponsored && !_opts.preview && s.id) AdService.track(s.id, 'viewable', { page: 'discover', slot: 'discover:spotlight' }); } catch (e) {}
+    }, 1000);
     _endAt = Date.now() + _dur;
     _stopTimer();
     _raf = requestAnimationFrame(_tick);

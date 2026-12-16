@@ -1,6 +1,7 @@
 'use strict';
 const { AdInventory, AdPlacement, AdStat } = require('../models/platform.model');
 const { Campaign } = require('../models/marketing.model');
+const { Book } = require('../models/content.model');
 const registry = require('../config/adSurfaces');
 
 async function placement(page) {
@@ -361,6 +362,23 @@ async function pools(page, slot, viewer) {
       const aCountries = Array.isArray(aud.countries) ? aud.countries.map(c => String(c).toUpperCase()) : [];
       if (aCountries.length && !aCountries.includes(country)) return false;
       return true;
+    });
+  }
+  // Book-promo creatives store reads/chapters as a snapshot from creation
+  // time, so the popup freezes while the book keeps growing. Refresh from the
+  // live Book on every serve (same pattern as shoutout hydration).
+  const storyIds = [...new Set(live.map(a => String(a.storyId || '')).filter(Boolean))];
+  if (storyIds.length) {
+    const books = await Book.find({ id: { $in: storyIds } }).select('id reads chapterCount').lean().catch(() => []);
+    const byStory = {};
+    books.forEach(b => { byStory[String(b.id)] = b; });
+    live = live.map(a => {
+      const b = a.storyId && byStory[String(a.storyId)];
+      if (!b) return a;
+      return Object.assign({}, a, {
+        reads: Number(b.reads) || 0,
+        chapters: Number(b.chapterCount) || 0,
+      });
     });
   }
   const out = blankPools();
