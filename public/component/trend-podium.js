@@ -20,7 +20,8 @@
   'use strict';
   if (window.TrendPodium) return;
 
-  const PAGE_MS = 5000;
+  const PAGE_MS = 6000;      // auto-advance cadence
+  const RESUME_MS = 15000;   // after a tap, rotation resumes once the reader lets go
 
   const CSS = `
 .tp-wrap{padding-bottom:2px}
@@ -48,6 +49,8 @@
 .tp-dot.on{width:14px;border-radius:3px;background:#ff2d55}
 [data-theme="dark"] .tp-dot{background:#3a3a44}
 [data-theme="dark"] .tp-dot.on{background:#ff2d55}
+.tp-pair{justify-content:center}
+.tp-pair .tp-item{max-width:calc(50% - 4px)}
 @media (prefers-reduced-motion:reduce){.tp-track{transition:none}}
 `;
 
@@ -128,14 +131,29 @@
     if (list.length < 3) return null; // host falls back to the normal row
     injectStyles();
     if (el.__tpTimer) { clearInterval(el.__tpTimer); el.__tpTimer = null; }
+    if (el.__tpResume) { clearTimeout(el.__tpResume); el.__tpResume = null; }
 
+    // Rank first, then chunk into pages of three. A leftover single card is
+    // balanced into a pair (2+2) so the last slide never shows one lonely card.
+    const entries = list.map((s, i) => ({ s, rank: i + 1 }));
     const pages = [];
-    for (let i = 0; i < list.length; i += 3) pages.push(list.slice(i, i + 3));
+    for (let i = 0; i < entries.length; i += 3) pages.push(entries.slice(i, i + 3));
+    if (pages.length > 1 && pages[pages.length - 1].length === 1) {
+      const last = pages.pop();
+      const prev = pages.pop();
+      const merged = prev.concat(last);
+      pages.push(merged.slice(0, 2), merged.slice(2));
+    }
 
-    const pagesHtml = pages.map((page, pi) => {
+    const pagesHtml = pages.map(page => {
+      if (page.length === 2) {
+        return '<div class="tp-page"><div class="tp tp-pair">'
+          + page.map(e => itemHtml(e.s, e.rank, false)).join('')
+          + '</div></div>';
+      }
       // Middle slot = highest rank of the page; ranks are global and true.
-      const slots = [page[1] || null, page[0], page[2] || null];
-      const cards = slots.map((s, si) => s ? itemHtml(s, pi * 3 + page.indexOf(s) + 1, si === 1) : placeholder(si === 1)).join('');
+      const slots = [page[1], page[0], page[2]];
+      const cards = slots.map((e, si) => e ? itemHtml(e.s, e.rank, si === 1) : placeholder(si === 1)).join('');
       return '<div class="tp-page"><div class="tp">' + cards + '</div></div>';
     }).join('');
 
@@ -156,16 +174,21 @@
     };
 
     // Auto-advance only when there is more than one page and motion is OK.
+    // A tap pauses it; rotation resumes by itself after RESUME_MS.
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (pages.length > 1 && !reduce) {
+    const start = function () {
+      if (el.__tpTimer || pages.length < 2 || reduce) return;
       el.__tpTimer = setInterval(function () { if (!document.hidden) go(idx + 1); }, PAGE_MS);
-    }
-    const stop = function () {
-      if (el.__tpTimer) { clearInterval(el.__tpTimer); el.__tpTimer = null; }
     };
-    // A tap anywhere means the reader is in control now.
-    el.querySelector('.tp-wrap').addEventListener('pointerdown', stop, { once: true });
-    dotEls.forEach(d => d.addEventListener('click', function () { stop(); go(+d.dataset.tpDot); }));
+    const pause = function () {
+      if (el.__tpTimer) { clearInterval(el.__tpTimer); el.__tpTimer = null; }
+      if (el.__tpResume) clearTimeout(el.__tpResume);
+      el.__tpResume = setTimeout(function () { el.__tpResume = null; start(); }, RESUME_MS);
+    };
+    start();
+    // A tap anywhere means the reader is in control for a while.
+    el.querySelector('.tp-wrap').addEventListener('pointerdown', pause);
+    dotEls.forEach(d => d.addEventListener('click', function () { pause(); go(+d.dataset.tpDot); }));
     return el;
   }
 
