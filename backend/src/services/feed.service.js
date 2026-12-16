@@ -332,7 +332,7 @@ async function discoverData(viewerId, taste) {
   const withRank = (cards) => cards.map((c, i) => (i < 10 ? Object.assign({}, c, { rank: i + 1 }) : c));
   const withBadge = (cards, badge, withChapter) => cards.map(c => Object.assign({}, c, { badge },
     withChapter ? { meta: 'Ch. ' + (c.chapters || 0) } : {}));
-  const trending = withRank(trendingPool.slice(0, 10));
+  const trending = withRank(trendingPool.slice(0, 12));
   // Top Romance swaps the star line for an engagement tag: the rating is what
   // put these books in the row, so repeating it says nothing. Top 3 by reads
   // are HOT, the rest NEW.
