@@ -181,7 +181,8 @@
         headers: { 'Content-Type': 'application/json' },
         // Spread the context: the backend reads page/slot/showingId at the
         // top level (a nested `context` object was silently dropped).
-        body: JSON.stringify(Object.assign({ id: String(id), event: String(event) }, ctx || {})),
+        // viewerId rides along so guests get a stable anon id → unique reach.
+        body: JSON.stringify(Object.assign({ id: String(id), event: String(event), viewerId: getViewerId() }, ctx || {})),
       }).catch(() => {}); // silently fail if backend is down
     } catch (e) {}
   }
@@ -211,8 +212,25 @@
   // readStats() — no-op stub, returns empty object (used by audience-service)
   function readStats() { return {}; }
   
-  // getViewerId() — no-op stub, returns null
-  function getViewerId() { return null; }
+  // getViewerId() — stable anonymous viewer id (guest reach + frequency).
+  // Same value on every event and reload for this device until storage is
+  // cleared, so the backend can count a guest once, not once per impression.
+  var VIEWER_KEY = 'dro_viewer_id';
+  var _viewerId = null;
+  function getViewerId() {
+    if (_viewerId) return _viewerId;
+    try {
+      var v = localStorage.getItem(VIEWER_KEY);
+      if (!v) {
+        v = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(VIEWER_KEY, v);
+      }
+      _viewerId = v;
+      return v;
+    } catch (e) { return ''; }
+  }
   
   // spotlightStats() — no-op stub for platform analytics
   function spotlightStats() { return Promise.resolve({ impressions: 0, clicks: 0, ctr: 0, viewers: 0, creatives: [] }); }
