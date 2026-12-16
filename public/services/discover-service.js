@@ -559,7 +559,14 @@
     if (window.StorySpotlight) StorySpotlight.render(document.getElementById('topRatedRow'), data.topRated, { flip: false, emptyText: 'No top rated stories yet.' });
     else DiscoverCard.renderRow('topRatedRow', data.topRated, 'No top rated stories yet.');
     DiscoverCard.renderRow('romanceRow', data.topRomance, 'No romance picks right now.');
-    DiscoverCard.renderRow('trendingRow', data.trending, 'Nothing trending right now.');
+    // Trending gets the ranked podium when there are at least 3 stories;
+    // otherwise the ordinary row stays as the fallback.
+    const trendEl = document.getElementById('trendingRow');
+    if (window.TrendPodium && trendEl && TrendPodium.render(trendEl, data.trending)) trendEl.className = '';
+    else {
+      if (trendEl) trendEl.className = 'h-row';
+      DiscoverCard.renderRow('trendingRow', data.trending, 'Nothing trending right now.');
+    }
     DiscoverCard.renderRow('newRow', data.newReleases, 'No new releases yet.');
     DiscoverCard.renderRow('shortRow', data.shortStories, 'No short stories yet.');
     if (window.StorySpotlight) StorySpotlight.render(document.getElementById('editorRow'), data.editorsPicks, { flip: true, emptyText: "No editor's picks yet." });
