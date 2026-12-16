@@ -29,10 +29,9 @@
 .tp-ph{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;color:#b9b9c4;background:#ececf1}
 [data-theme="dark"] .tp-cover{background:#1a1a24}
 [data-theme="dark"] .tp-ph{background:#1a1a24;color:#6d6d7d}
-.tp-num{position:absolute;left:50%;bottom:-28px;transform:translateX(-50%);z-index:0;font-size:44px;font-weight:900;line-height:1;letter-spacing:-3px;color:transparent;-webkit-text-stroke:1.5px rgba(0,0,0,.13);font-family:Inter,system-ui,sans-serif;pointer-events:none}
-.tp-first .tp-num{font-size:54px;bottom:-32px;-webkit-text-stroke-color:rgba(255,45,85,.38)}
-[data-theme="dark"] .tp-num{-webkit-text-stroke-color:rgba(255,255,255,.16)}
-[data-theme="dark"] .tp-first .tp-num{-webkit-text-stroke-color:rgba(255,45,85,.5)}
+.tp-num{display:none}
+.tp-pos{position:absolute;right:6px;bottom:6px;z-index:2;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#fff;color:#111;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18);line-height:1}
+.tp-first .tp-pos{background:#ff2d55;color:#fff}
 .tp-flame{position:absolute;top:6px;left:6px;z-index:2;display:inline-flex;align-items:center;gap:3px;background:#ff2d55;color:#fff;font-size:8px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;padding:3px 6px;border-radius:5px;line-height:1}
 .tp-title{position:relative;z-index:2;margin-top:9px;font-size:10.5px;font-weight:700;line-height:1.3;color:var(--text,#111);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
 .tp-first .tp-title{font-size:11.5px}
@@ -98,8 +97,8 @@
       + '<div class="tp-figure">'
       +   '<a class="tp-cover" href="' + esc(href) + '">' + coverHtml(s)
       +     (first ? '<span class="tp-flame"><i class="fas fa-crown"></i> #1</span>' : '')
+      +     '<span class="tp-pos">' + rank + '</span>'
       +   '</a>'
-      +   '<span class="tp-num" aria-hidden="true">' + rank + '</span>'
       + '</div>'
       + '<a class="tp-title" href="' + esc(href) + '">' + esc(s.title || '') + '</a>'
       + author
