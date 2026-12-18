@@ -5,7 +5,7 @@
 //
 // Each function documents the frontend file:line it satisfies.
 const { Campaign, LeagueConfig, LeagueActivity, LeagueBadge } = require('../models/marketing.model');
-const { AdInventory, AdPlacement, AdStat } = require('../models/platform.model');
+const { AdInventory, AdStat } = require('../models/platform.model');
 const activityFeed = require('./activity-feed.service');
 const { AdRevenueLedger } = require('../models/revenue.model');
 const { LaunchCampaign, Promo } = require('../models/editorial.model');
@@ -75,23 +75,29 @@ async function adStatsMap() {
 async function dashboard() {
   const now = new Date();
 
-  const [camps, invRows, placeRows, launches, promos, activity] = await Promise.all([
+  const [camps, invRows, launches, promos, activity, adTotals] = await Promise.all([
     Campaign.find({}).lean(),
     AdInventory.find({}).lean().limit(500),
-    AdPlacement.find({}).lean(),
     LaunchCampaign.find({ status: { $in: ['scheduled', 'active'] } }).sort({ launchDate: 1 }).limit(8).lean(),
     Promo.find({ status: 'scheduled' }).sort({ startAt: 1 }).limit(8).lean(),
     activityFeed.recent({ limit: 20 }),
+    // Real ad traffic lives in AdStat rows, not on campaign docs (a campaign
+    // can be empty while its creatives still serve).
+    AdStat.aggregate([{ $group: { _id: null, imp: { $sum: '$impressions' }, clk: { $sum: '$clicks' }, conv: { $sum: '$conversions' } } }]),
   ]);
 
   const active = camps.filter(c => ['live', 'scheduled'].includes(c.status)).length;
   const liveCamps = camps.filter(c => c.status === 'live').length;
   const liveAds = invRows.filter(a => a.active !== false).length;
-  // Homepage banners = placements carrying a promo/banner surface turned on.
-  const bannerPages = placeRows.filter(p => p.enabled !== false && (p.topPromo || p.promoSlider !== false)).length;
+  // Homepage banners = real active banner creatives. Counting placement rows
+  // was wrong: every placement defaults promoSlider:true, so it read 6 with
+  // zero banners actually running.
+  const BANNER_FORMATS = ['banner', 'minibanner', 'promo'];
+  const bannerPages = invRows.filter(a => a.active !== false && BANNER_FORMATS.includes(a.format)).length;
 
-  const totImp = camps.reduce((s, c) => s + (Number(c.impressions) || 0), 0);
-  const totClk = camps.reduce((s, c) => s + (Number(c.clicks) || 0), 0);
+  const adTot = adTotals[0] || { imp: 0, clk: 0, conv: 0 };
+  const totImp = adTot.imp || 0;
+  const totClk = adTot.clk || 0;
 
   const upcomingEvents = [];
   launches.forEach(l => {
@@ -122,7 +128,7 @@ async function dashboard() {
     impressions: compact(totImp),
     clicks: compact(totClk),
     ctr: pct(totClk, totImp),
-    conversions: compact(camps.reduce((s, c) => s + (Number(c.conversions) || 0), 0)),
+    conversions: compact(adTot.conv || 0),
     revenueLift: '+0%',
   };
 
