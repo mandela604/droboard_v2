@@ -200,6 +200,9 @@
     finance: { label: 'Finance Dashboard', sub: 'Payouts & revenue', href: '../finance/dashboard.html' },
     marketing: { label: 'Marketing Dashboard', sub: 'Campaigns & growth', href: '../marketing/dashboard.html' },
   };
+  // Console roles are sometimes stored with an _admin suffix (finance_admin,
+  // marketing_admin) and sometimes bare. Both open the same dashboard.
+  var ROLE_DASHBOARD_ALIAS = { finance_admin: 'finance', marketing_admin: 'marketing' };
 
   // Staff dashboards for the signed-in owner, read from the stored session.
   // Readers see nothing here — no dashboard is ever forced on anyone.
@@ -278,8 +281,9 @@
     var seen = {}, out = [];
     roles.forEach(function (r) {
       var key = _normRole(r);
-      var d = ROLE_DASHBOARDS[key];
-      if (d && !seen[key]) { seen[key] = true; out.push(d); }
+      var rk = ROLE_DASHBOARDS[key] ? key : ROLE_DASHBOARD_ALIAS[key];
+      var d = rk && ROLE_DASHBOARDS[rk];
+      if (d && !seen[rk]) { seen[rk] = true; out.push(d); }
     });
     return out;
   }
