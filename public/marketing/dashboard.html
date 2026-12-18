@@ -96,13 +96,6 @@ body{font-family:'Inter',system-ui,sans-serif}
 </head>
 <body>
 <div id="dashRoot">
-  <div class="welcome-banner">
-    <div class="welcome-eyebrow">Marketing & Growth · Overview</div>
-    <div class="welcome-title" id="greetTitle">Welcome back 👋</div>
-    <div class="welcome-sub">Everything driving reads, signups, and engagement across Droboard — campaigns, banners, contests, and email, all in one place.</div>
-    <div class="welcome-stats" id="welcomeStats"></div>
-  </div>
-
   <div class="grid-4" id="statCards"><div class="skeleton"><i class="fas fa-spinner fa-spin"></i> Loading…</div></div>
 
   <div class="dash-grid">
@@ -138,13 +131,6 @@ body{font-family:'Inter',system-ui,sans-serif}
         </div>
         <div id="analyticsSnapshot"><div class="skeleton"><i class="fas fa-spinner fa-spin"></i> Loading…</div></div>
       </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <h2><i class="fas fa-clock-rotate-left" style="color:var(--text-faint)"></i> Recent Activity</h2>
-        </div>
-        <div id="activityList"><div class="skeleton"><i class="fas fa-spinner fa-spin"></i> Loading…</div></div>
-      </div>
     </div>
   </div>
 </div>
@@ -152,7 +138,7 @@ body{font-family:'Inter',system-ui,sans-serif}
 <script src="../services/currency-service.js?v=8"></script>
 <script src="shared/marketing-sidebar.js?v=2"></script>
 <script src="shared/marketing-data.js"></script>
-<script src="shared/dashboard-page-service.js?v=2"></script>
+<script src="shared/dashboard-page-service.js?v=3"></script>
 <script>MarketingDashboard.init();</script>
 </body>
 </html>

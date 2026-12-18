@@ -17,7 +17,7 @@ const shell = MarketingSidebar.attach('#dashRoot',{
   searchPlaceholder:'Search anything…',
   onSearch:(v)=>{
     _q = (v||'').trim().toLowerCase();
-    if(_d){ renderEvents(_d); renderActivity(_d); }
+    if(_d){ renderEvents(_d); }
     filterCampaignCards();
   },
 });
@@ -34,12 +34,6 @@ function filterCampaignCards(){
 const ICO_MAP = { red:'var(--red)', amber:'var(--amber)', blue:'var(--blue)', purple:'var(--purple)', green:'var(--green)', accent:'var(--accent)' };
 const BG_MAP  = { red:'var(--red-bg)', amber:'var(--amber-bg)', blue:'var(--blue-bg)', purple:'var(--purple-bg)', green:'var(--green-bg)', accent:'rgba(255,0,80,.1)' };
 
-function greetByHour(){
-  const h = new Date().getHours();
-  if(h<12) return 'Good morning, Tari 👋';
-  if(h<18) return 'Good afternoon, Tari 👋';
-  return 'Good evening, Tari 👋';
-}
 function fmtNum(n){
   n = n || 0;
   if (n >= 1000000) return (n/1000000).toFixed(n>=10000000?0:1).replace(/\.0$/,'') + 'M';
@@ -66,14 +60,6 @@ function safeRun(label, fn){
 async function safeRunAsync(label, fn){
   try { await fn(); }
   catch(e){ console.error('[Dashboard] ' + label + ' failed:', e); }
-}
-
-function renderWelcomeStats(d){
-  document.getElementById('welcomeStats').innerHTML = `
-    <div class="welcome-stat"><b>${d.activeCampaigns}</b><span>Active Campaigns</span></div>
-    <div class="welcome-stat"><b>${d.livePromotions}</b><span>Live Promotions</span></div>
-    <div class="welcome-stat"><b>${d.upcomingEventsCount}</b><span>Upcoming Events</span></div>
-    <div class="welcome-stat"><b>${d.avgEngagementRate}</b><span>Avg Engagement</span></div>`;
 }
 
 function renderStatCards(d){
@@ -173,25 +159,7 @@ function renderAnalytics(d){
     </div>`;
 }
 
-function renderActivity(d){
-  const items = (d.recentActivity||[]).filter(a=>matchText(String(a.text||'').replace(/<[^>]*>/g,'')));
-  if(!items.length){
-    document.getElementById('activityList').innerHTML = `<div class="empty-note">${_q?'No matching activity.':'No recent activity yet.'}</div>`;
-    return;
-  }
-  document.getElementById('activityList').innerHTML = items.map(a=>`
-    <div class="act-row">
-      <div class="act-dot" style="background:${BG_MAP[a.color]||'var(--table-head)'};color:${ICO_MAP[a.color]||'var(--text-faint)'}"><i class="fas ${a.icon}"></i></div>
-      <div class="act-body">
-        <div class="act-text">${prose(a.text)}</div>
-        <div class="act-time">${a.time}</div>
-      </div>
-    </div>`).join('');
-}
-
 async function init(){
-  document.getElementById('greetTitle').textContent = greetByHour();
-
   let d;
   try {
     d = await MarketingData.getDashboard();
@@ -201,12 +169,10 @@ async function init(){
     return;
   }
 
-  safeRun('welcome stats', () => renderWelcomeStats(d));
   safeRun('stat cards', () => renderStatCards(d));
   safeRun('quick actions', () => renderQuickActions(d));
   safeRun('upcoming events', () => renderEvents(d));
   safeRun('analytics snapshot', () => renderAnalytics(d));
-  safeRun('recent activity', () => renderActivity(d));
   _d = d;
 
   // Runs independently of the block above since it awaits its own
