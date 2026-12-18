@@ -507,6 +507,12 @@ function showLoadError(e){
   const rc = document.getElementById('resultCount');
   if(rc) rc.textContent = '0';
 }
+// The search box and the three dropdowns only work if something calls
+// applyFilters: wire them here (the HTML has no inline handlers).
+['searchInput', 'roleFilter', 'statusFilter', 'sortSelect'].forEach(function (id) {
+  var el = document.getElementById(id);
+  if (el) el.addEventListener(id === 'searchInput' ? 'input' : 'change', applyFilters);
+});
 renderStatCards();
 (document.getElementById('usrList').innerHTML = '<div class="empty-msg">Loading users…</div>');
 API.load().then(function(){

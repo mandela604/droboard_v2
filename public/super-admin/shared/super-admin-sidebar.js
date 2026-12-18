@@ -410,7 +410,14 @@
     const searchEl = document.getElementById(instId + '-search');
     if (searchEl) {
       searchEl.addEventListener('input', () => {
-        if (typeof options.onSearch === 'function') options.onSearch(searchEl.value);
+        if (typeof options.onSearch === 'function') { options.onSearch(searchEl.value); return; }
+        // No page handler: mirror into the page's own filter box so the topbar
+        // search always does what the visible search does.
+        const local = document.querySelector('#searchInput, .search-box input, .tb-search input');
+        if (local && local !== searchEl) {
+          local.value = searchEl.value;
+          try { local.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+        }
       });
     }
     const mobileSearchBtn = document.getElementById(instId + '-mobile-search');
