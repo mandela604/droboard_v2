@@ -207,29 +207,8 @@
   }
 
   function renderHero(heroStories) {
-    var dotsEl = document.getElementById('swipeDots');
-    dotsEl.innerHTML = heroStories.map(function (_, i) {
-      return '<div class="swipe-dot' + (i === 0 ? ' on' : '') + '"></div>';
-    }).join('');
     document.getElementById('heroSlides').innerHTML = heroStories.map(heroSlideHTML).join('');
     // impressions tracked inside heroSlideHTML per ad slide via AdService.track
-  }
-
-  function bindHeroScroll() {
-    var heroScroll = document.getElementById('heroScroll');
-    if (!heroScroll) return;
-    var heroTicking = false;
-    heroScroll.addEventListener('scroll', function () {
-      if (heroTicking) return;
-      heroTicking = true;
-      requestAnimationFrame(function () {
-        var idx = Math.round(heroScroll.scrollTop / heroScroll.clientHeight);
-        document.querySelectorAll('.swipe-dot').forEach(function (d, i) {
-          d.classList.toggle('on', i === idx);
-        });
-        heroTicking = false;
-      });
-    }, { passive: true });
   }
 
   /* ── Public init — render skeleton immediately, load data async ── */
@@ -241,9 +220,6 @@
     console.log('[home-page] rendering skeleton');
     renderSkeleton();
     console.log('[home-page] skeleton rendered');
-    
-    bindHeroScroll();
-    console.log('[home-page] hero scroll bound');
     
     // Load data in background — no await here
     console.log('[home-page] starting async data load');
@@ -266,13 +242,6 @@
     if (heroSlides) {
       heroSlides.innerHTML = '<div class="hero-slide" style="display:flex;align-items:center;justify-content:center;background:#0a0a0d"><i class="fas fa-spinner fa-spin" style="font-size:32px;color:var(--tx-muted)"></i></div>';
       console.log('[home-page] heroSlides rendered');
-    }
-    
-    var swipeDots = document.getElementById('swipeDots');
-    console.log('[home-page] swipeDots element:', swipeDots ? 'found' : 'NOT FOUND');
-    if (swipeDots) {
-      swipeDots.innerHTML = '<div class="swipe-dot on"></div>';
-      console.log('[home-page] swipeDots rendered');
     }
   }
 
