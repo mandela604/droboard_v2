@@ -12,7 +12,7 @@ const { Post, Collection, ReadingProgress, Referral, Notification, Reaction, Sha
 const { Wallet, LedgerEntry, CoinTransaction, AuthorTransaction, Withdrawal, Subscription, SubscriptionPlan, PaymentDispute } = require('../models/money.model');
 const { Contract } = require('../models/contract.model');
 const { Report, Announcement } = require('../models/editorial.model');
-const { PlatformSetting, EmailTemplate } = require('../models/platform.model');
+const { PlatformSetting, EmailTemplate, AdInventory } = require('../models/platform.model');
 const { AdminRole, SystemPage, PERM_KEYS } = require('../models/admin.model');
 const { Campaign } = require('../models/marketing.model');
 const { Policy } = require('../models/chief.model');
@@ -78,7 +78,7 @@ async function dashboardSummary() {
     userCount, bookCount, postCount, activeCount, writerCount,
     users30, usersPrev30, writers30, writersPrev30, books30, booksPrev30,
     pendingReports, reports7, reportsPrev7,
-    activeContracts, contracts30, liveCampaigns, campaigns30,
+    activeContracts, contracts30, campaigns30,
     months,
   ] = await Promise.all([
     User.countDocuments({ deletedAt: null }),
@@ -95,9 +95,12 @@ async function dashboardSummary() {
     Report.countDocuments({ status: 'pending' }),
     Report.countDocuments(created(from7, new Date())),
     Report.countDocuments(created(from14, from7)),
-    Contract.countDocuments({ status: { $in: ['active', 'signed'] } }),
+    // 'approved' is an in-flight effective contract (platform approved, awaiting
+    // signature) and is how nearly every live contract is stored — the single
+    // source for earnings and chapter gating counts it. Excluding it showed 0
+    // while 35 approved contracts existed.
+    Contract.countDocuments({ status: { $in: ['approved', 'signed', 'active'] } }),
     Contract.countDocuments(created(from30, new Date())),
-    Campaign.countDocuments({ status: 'live' }),
     Campaign.countDocuments(created(from30, new Date())),
     // Money-in, both currencies, straight off the finance rule — the ledger's
     // two legs per journal would have doubled this, and the old chart did just
@@ -106,6 +109,18 @@ async function dashboardSummary() {
   ]);
   const revenueNow = months[months.length - 1] || { revenue: 0 };
   const revenuePrev = months[months.length - 2] || { revenue: 0 };
+
+  // "Live Campaigns" must not read 0 while the ad system is serving: ads can
+  // run standalone (no Campaign row at all). Count live campaigns plus active
+  // creatives that are NOT attached to one of them (attached ads are already
+  // represented by their campaign — no double count).
+  const [liveCampRows, activeAdRows] = await Promise.all([
+    Campaign.find({ status: 'live' }).select('id').lean().catch(() => []),
+    AdInventory.find({ active: true }).select('campaign').lean().catch(() => []),
+  ]);
+  const liveCampIds = new Set(liveCampRows.map(c => String(c.id)));
+  const standaloneLiveAds = activeAdRows.filter(a => !a.campaign || !liveCampIds.has(String(a.campaign))).length;
+  const liveCampaignsTotal = liveCampRows.length + standaloneLiveAds;
   
   // Top stories with all fields frontend expects
   const topStories = await Book.find({}).sort({ reads: -1 }).limit(5)
@@ -193,7 +208,7 @@ async function dashboardSummary() {
       { n: bookCount, l: 'Total Books', ico: 'fa-book-open', cls: 'gold', ...pctTrend(bookCount, books30) },
       { n: pendingReports, l: 'Pending Reports', ico: 'fa-flag', cls: 'red', ...absTrend(reports7 - reportsPrev7, true) },
       { n: activeContracts, l: 'Active Contracts', ico: 'fa-file-contract', cls: 'blue', ...pctTrend(activeContracts, contracts30) },
-      { n: liveCampaigns, l: 'Live Campaigns', ico: 'fa-bullhorn', cls: 'accent', ...pctTrend(liveCampaigns, campaigns30) },
+      { n: liveCampaignsTotal, l: 'Live Campaigns', ico: 'fa-bullhorn', cls: 'accent', ...pctTrend(liveCampaignsTotal, campaigns30) },
       { n: revenueNow.revenue - revenuePrev.revenue, l: 'Revenue (M-M)', ico: 'fa-arrow-up-wide-short', cls: 'green', ...absTrend(revenueNow.revenue - revenuePrev.revenue, false) },
     ],
     revenueChart,
