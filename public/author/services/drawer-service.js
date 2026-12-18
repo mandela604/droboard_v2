@@ -24,7 +24,9 @@
     ];
     var sections = [
       { title: 'Author Center', items: [
-        { label: 'Dashboard', icon: 'fa-gauge', href: 'author-center.html' }
+        { label: 'Dashboard', icon: 'fa-gauge', href: 'author-center.html' },
+        { label: 'Launch Kit', icon: 'fa-rocket', href: 'launch-kit.html' },
+        { label: 'Flyer Templates', icon: 'fa-layer-group', href: 'flyer-templates.html' }
       ] },
       { title: 'Applications', items: [
         { label: 'Contracts', icon: 'fa-file-signature', href: 'apply-contract.html' },
